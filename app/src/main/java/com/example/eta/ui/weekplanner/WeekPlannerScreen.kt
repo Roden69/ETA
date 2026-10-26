@@ -382,7 +382,7 @@ private fun InflationStep(preview: InflationPreview?, banned: Int?) {
                     color = EtaTheme.colors.danger,
                 )
                 EtaText(
-                    text = "Länger als einen Monat in der Sammelliste. Für ein halbes Jahr " +
+                    text = "Länger als ihr Zeitfenster in der Sammelliste. Für ein halbes Jahr " +
                         "gesperrt und bis dahin nicht neu anlegbar.",
                     style = EtaTheme.typography.caption,
                     color = EtaTheme.colors.textSecondary,

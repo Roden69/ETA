@@ -12,6 +12,7 @@ import com.example.eta.domain.model.Stage
 import com.example.eta.domain.planning.PullBlock
 import com.example.eta.domain.planning.pullBlockOf
 import com.example.eta.domain.staging.daysUntilBan
+import com.example.eta.domain.staging.CollectionWindows
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -52,7 +53,7 @@ class FollowUpChainTest {
         // Months in the Sammelliste while waiting must not count: there is no clock.
         val dry = waiting("Aufhängen", washing)
 
-        assertNull(dry.daysUntilBan(Instant.parse("2027-06-01T08:00:00Z"), TimeZone.UTC))
+        assertNull(dry.daysUntilBan(Instant.parse("2027-06-01T08:00:00Z"), TimeZone.UTC, CollectionWindows.DEFAULT))
     }
 
     @Test

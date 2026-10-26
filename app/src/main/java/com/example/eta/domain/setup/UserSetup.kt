@@ -7,6 +7,12 @@ import androidx.room3.PrimaryKey
 import com.example.eta.domain.model.RecurrenceRule
 import com.example.eta.domain.model.WeekParity
 import com.example.eta.domain.planning.DEFAULT_STILL_ACTIVE_PER_DAY
+import com.example.eta.domain.staging.CollectionWindows
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_MUST
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_NO_PRIORITY
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_URGENT_MUST
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_URGENT_WANT
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_WANT
 import com.example.eta.domain.planning.TaskAnnouncement
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -486,6 +492,15 @@ data class UserSetup(
      * already on the day keep the break they were placed with.
      */
     val defaultBreakAfter: Duration? = null,
+    /**
+     * The Sammelliste's waiting time per priority, in days — see [CollectionWindows].
+     * Columns added by migration 36→37; an upgraded account keeps 30 everywhere.
+     */
+    val collectionDaysUrgentMust: Int = DEFAULT_COLLECTION_DAYS_URGENT_MUST,
+    val collectionDaysUrgentWant: Int = DEFAULT_COLLECTION_DAYS_URGENT_WANT,
+    val collectionDaysMust: Int = DEFAULT_COLLECTION_DAYS_MUST,
+    val collectionDaysWant: Int = DEFAULT_COLLECTION_DAYS_WANT,
+    val collectionDaysNoPriority: Int = DEFAULT_COLLECTION_DAYS_NO_PRIORITY,
     val completedAt: Instant,
     val updatedAt: Instant,
 ) {
@@ -496,6 +511,17 @@ data class UserSetup(
     /** What an unplanned hour costs as things stand: nothing while the charge is off. */
     @get:Ignore
     val unplannedRate: Double get() = if (unplannedPenalty) unplannedPenaltyPerHour else 0.0
+
+    /** How long each kind of ToDo may wait in the Sammelliste, as one window. */
+    @get:Ignore
+    val collectionWindows: CollectionWindows
+        get() = CollectionWindows(
+            urgentMustDays = collectionDaysUrgentMust,
+            urgentWantDays = collectionDaysUrgentWant,
+            mustDays = collectionDaysMust,
+            wantDays = collectionDaysWant,
+            noPriorityDays = collectionDaysNoPriority,
+        )
 
     companion object {
         /**

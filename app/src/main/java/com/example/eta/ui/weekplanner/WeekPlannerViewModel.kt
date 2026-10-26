@@ -167,8 +167,8 @@ class WeekPlannerViewModel(
             // The week being planned has to exist before its free hours can be counted.
             scheduleMaintenance.topUpUntil(weekEnd)
             _inflation.value = weekPlanningService.inflationPreview()
-            // The one-month ban is checked here: weekly is timely enough for a
-            // monthly rule, and doing it daily would only add noise.
+            // The ban is checked when the weekly planning opens, not daily: each card
+            // runs on its own window, and a daily check would only add noise.
             _banned.value = weekPlanningService.sweepStaleCollectionItems().takeIf { it > 0 }
         }
     }

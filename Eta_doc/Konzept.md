@@ -23,7 +23,7 @@ Einmal pro Woche, am Wochenplanungstag (siehe [[Planungsphase]]), werden Ereigni
 
 Einmal pro Tag, in der Tagesplanung, siehe [[Planungsphase]], können dann toDos interaktiv in den Tag "gewoben" werden.
 
-Abgehakte toDos (siehe [[Dashboard]] und [[Tägliche Reevaluation]]) wandern in die Erfolgsliste. Verbleibt ein toDo für mehr als einen Monat in der Sammelliste, wird es für ein HALBES JAHR in die Sperrliste geschoben und darf bis dahin nicht mehr erstellt werden.
+Abgehakte toDos (siehe [[Dashboard]] und [[Tägliche Reevaluation]]) wandern in die Erfolgsliste. Verbleibt ein toDo länger in der Sammelliste, als sein Zeitfenster erlaubt, wird es für ein HALBES JAHR in die Sperrliste geschoben und darf bis dahin nicht mehr erstellt werden. Die Zeitfenster stellt der Nutzer in den Einstellungen je Priorität ein: Muss zeitnah 15 Tage, Soll zeitnah 30 Tage, Muss 60 Tage, Soll 90 Tage; Karten ohne Priorität (Notizen aus dem Schnellerfassen) 30 Tage. Bestehende Installationen starten mit 30 Tagen für alle Fenster.
 --> toDos, die binnen einer Woche ablaufen würden, werden als "kritisch" im Dashboard angezeigt
 
 Angezeigt werden sollen die Listen in einem eigenen Reiter "Smart toDos" als 6 übereinander-gestapelte Listen.

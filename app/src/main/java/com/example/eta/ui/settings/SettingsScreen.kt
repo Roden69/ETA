@@ -68,6 +68,8 @@ import com.example.eta.alarm.alarmReadiness
 import com.example.eta.data.backup.BACKUP_FILE_NAME
 import com.example.eta.domain.planning.STILL_ACTIVE_MAX_PER_DAY
 import com.example.eta.domain.setup.UserSetup
+import com.example.eta.domain.staging.COLLECTION_DAYS_MAX
+import com.example.eta.domain.staging.COLLECTION_DAYS_MIN
 import com.example.eta.domain.stats.StatSection
 import com.example.eta.domain.stats.showsStat
 import com.example.eta.domain.stats.withStat
@@ -310,6 +312,7 @@ fun SettingsScreen(
                             SettingsPage.STATISTICS -> StatisticsBox(setup, viewModel::setFeature)
                             SettingsPage.INFLATION -> InflationBox(setup, viewModel::update)
                             SettingsPage.CANCELLATION -> CancellationBox(setup, viewModel::update)
+                            SettingsPage.COLLECTION -> CollectionWindowsBox(setup, viewModel::update)
                             else -> Unit
                         }
 
@@ -365,6 +368,7 @@ private enum class SettingsPage(val title: String, val section: SettingsSection)
     STATISTICS("Statistiken", SettingsSection.SETUP),
     INFLATION("Wertverfall", SettingsSection.SETUP),
     CANCELLATION("Absagen", SettingsSection.SETUP),
+    COLLECTION("Sammelliste", SettingsSection.SETUP),
 
     /** Last, as asked: opened once in a long while, by someone looking for it. */
     DEBUG("Debug", SettingsSection.MORE),
@@ -1275,6 +1279,67 @@ private fun CancellationBox(setup: UserSetup, onChange: OnSetupChange) {
 
 /** Half a point, the scale the rest of the app counts in. */
 private const val CANCELLATION_STEP = 0.5
+
+/**
+ * How long a ToDo may wait in the Sammelliste before it goes to the Sperrliste,
+ * one window per priority.
+ *
+ * Saved with "Sichern" like the other answers. The windows are read by the
+ * weekly sweep and by the countdowns of the dashboard and the Listen tab, so a
+ * saved change shows from the next time those are looked at.
+ */
+@Composable
+private fun CollectionWindowsBox(setup: UserSetup, onChange: OnSetupChange) {
+    EtaSurface(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
+            EtaText(text = "Sammelliste", style = EtaTheme.typography.heading)
+            EtaText(
+                text = "Wie lange ein ToDo in der Sammelliste bleiben darf, bevor es für ein halbes " +
+                    "Jahr auf die Sperrliste kommt. Die Uhr läuft ab dem Tag, an dem es in die " +
+                    "Sammelliste kam oder freigeschaltet wird.",
+                style = EtaTheme.typography.caption,
+                color = EtaTheme.colors.textMuted,
+            )
+            CollectionDaysRow("Muss zeitnah geschehen", setup.collectionDaysUrgentMust) { days ->
+                onChange { it.copy(collectionDaysUrgentMust = days) }
+            }
+            CollectionDaysRow("Muss geschehen", setup.collectionDaysMust) { days ->
+                onChange { it.copy(collectionDaysMust = days) }
+            }
+            CollectionDaysRow("Soll zeitnah geschehen", setup.collectionDaysUrgentWant) { days ->
+                onChange { it.copy(collectionDaysUrgentWant = days) }
+            }
+            CollectionDaysRow("Soll geschehen", setup.collectionDaysWant) { days ->
+                onChange { it.copy(collectionDaysWant = days) }
+            }
+            CollectionDaysRow(
+                label = "Ohne Priorität",
+                days = setup.collectionDaysNoPriority,
+                hint = "Gilt für Notizen aus dem Schnellerfassen, die noch keine Priorität haben.",
+            ) { days ->
+                onChange { it.copy(collectionDaysNoPriority = days) }
+            }
+        }
+    }
+}
+
+/** One window as a stepper in whole days, kept within [COLLECTION_DAYS_MIN] and [COLLECTION_DAYS_MAX]. */
+@Composable
+private fun CollectionDaysRow(
+    label: String,
+    days: Int,
+    hint: String? = null,
+    onChange: (Int) -> Unit,
+) {
+    EtaField(label = label, hint = hint) {
+        EtaStepper(
+            value = if (days == 1) "1 Tag" else "$days Tage",
+            valueWidth = 96.dp,
+            onDecrement = { onChange((days - 1).coerceAtLeast(COLLECTION_DAYS_MIN)) },
+            onIncrement = { onChange((days + 1).coerceAtMost(COLLECTION_DAYS_MAX)) },
+        )
+    }
+}
 
 /**
  * The charge for hours nothing was planned into: whether there is one, and how

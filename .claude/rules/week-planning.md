@@ -36,8 +36,8 @@ paths:
   `ItemRole.FREE_TIME`, so they notice whatever the user did to their schedule.
 
 This phase also owns the **Sperrliste sweep**. `sweepStaleCollectionItems` runs when
-the screen opens: the ban is a one-month rule, so weekly is timely enough and a
-daily pass would be noise. It had no caller before this.
+the screen opens: each card is judged by its own window (`CollectionWindows`, set on
+the Sammelliste settings page), and a daily pass would only be noise. It had no caller before this.
 
 **Mid-week top-up.** `WeekScope` distinguishes the scheduled phase (the week
 starting tomorrow) from a top-up (the seven days from today). They differ only in

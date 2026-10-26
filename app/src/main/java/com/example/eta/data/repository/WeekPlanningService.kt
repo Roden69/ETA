@@ -157,8 +157,8 @@ class WeekPlanningService(
 
     /**
      * The Sperrliste sweep belongs to the planning phases, and this is the one
-     * that runs weekly — the ban is a one-month rule, so a weekly pass is timely
-     * enough and a daily one would be noise.
+     * that runs weekly — the windows run in days, but a weekly pass is timely
+     * enough for them and a daily one would be noise.
      */
     suspend fun sweepStaleCollectionItems(): Int = itemRepository.sweepStaleCollectionItems()
 

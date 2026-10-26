@@ -157,4 +157,45 @@ class EtaDatabaseMigrationTest {
         }
         migrated.close()
     }
+
+    @Test
+    fun `an upgraded setup keeps one month in every Sammelliste window`() = runBlocking {
+        addSchemaAssets()
+        instrumentation.targetContext.deleteDatabase(testDatabase.name)
+        val connection = migrationHelper.createDatabase(36)
+        connection.execSQL(
+            """INSERT INTO user_setup (
+                id, bedPrepTime, sleepTime, wakeTime, wakeAlarm, weekendDays, nightOverrides,
+                morningDuration, meals, freeTime, socialTimePerWeek, work, dailyPlanningTime,
+                weeklyPlanningDay, weeklyPlanningTime, cancellationPenaltyPerHour,
+                unplannedPenalty, unplannedPenaltyPerHour, stillActiveReminder, stillActivePerDay,
+                taskAnnouncement, speakNotes, pointsSystem, growthTasks, contracts, rewards,
+                allowPrioritySkip, allowTodoBesideWeek, allowPartialTimerGrowth, statistics,
+                statsHidden, notes, breakChecker, breakPerTwoHours, breakMaxStretch,
+                completedAt, updatedAt
+            ) VALUES (
+                0, 82800, 82800, 25200, 1, 'SATURDAY,SUNDAY', '',
+                2700, 'D:', '72000+5400', 0, 'N', 72000,
+                'SUNDAY', 64800, 1.0,
+                1, 1.5, 0, 3,
+                'SOUND', 0, 1, 0, 0, 0,
+                0, 0, 0, 1,
+                '', 0, 1, 900, 10800,
+                1, 2
+            )""",
+        )
+        connection.close()
+
+        val migrated = migrationHelper.runMigrationsAndValidate(latestVersion, ETA_DATABASE_MIGRATIONS.toList())
+        migrated.prepare(
+            "SELECT collectionDaysUrgentMust, collectionDaysUrgentWant, collectionDaysMust, " +
+                "collectionDaysWant, collectionDaysNoPriority FROM user_setup WHERE id = 0",
+        ).use { statement ->
+            assertTrue(statement.step())
+            (0..4).forEach { column ->
+                assertEquals("Upgraded windows default to one month", 30L, statement.getLong(column))
+            }
+        }
+        migrated.close()
+    }
 }

@@ -100,7 +100,7 @@ val LIST_STEPS: List<TutorialStep> = listOf(
         TutorialStage.LISTS,
         "Sammelliste",
         "Alles, was du notiert und noch nicht verplant hast — auch Quick-Adds, die " +
-            "noch auf ihre Angaben warten. Was hier länger als einen Monat liegt, " +
+            "noch auf ihre Angaben warten. Was hier länger liegt, als sein Zeitfenster erlaubt, " +
             "wandert auf die Sperrliste; das Dashboard warnt rechtzeitig.",
         spot = TutorialSpot.LIST_COLLECTION,
     ),
@@ -179,9 +179,9 @@ val LIST_STEPS: List<TutorialStep> = listOf(
     text(
         TutorialStage.LISTS,
         "Sperrliste",
-        "Was einen Monat ungeplant in der Sammelliste lag, ist hier ein halbes Jahr " +
+        "Was zu lange ungeplant in der Sammelliste lag, ist hier ein halbes Jahr " +
             "gesperrt und lässt sich so lange nicht neu anlegen. Das soll dich nicht " +
-            "bestrafen, sondern ehrlich machen: Was du einen Monat nicht anfasst, " +
+            "bestrafen, sondern ehrlich machen: Was du so lange nicht anfasst, " +
             "willst du gerade nicht wirklich. Das waren die Listen!",
         spot = TutorialSpot.LIST_LOCKED,
     ),

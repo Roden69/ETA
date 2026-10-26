@@ -44,10 +44,13 @@ import com.example.eta.data.repository.TaskReminderService
 import com.example.eta.data.repository.VacationRepository
 import com.example.eta.data.repository.WeekPlanningService
 import com.example.eta.data.tutorial.TutorialSeed
+import com.example.eta.domain.setup.SETUP_ID
+import com.example.eta.domain.staging.CollectionWindows
 import com.example.eta.ui.theme.DesignStore
 import com.example.eta.ui.tutorial.TutorialStore
 import com.example.eta.ui.setup.FeatureSuggestionStore
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 
 /**
@@ -112,6 +115,11 @@ class AppContainer(
     val itemRepository: ItemRepository = ItemRepository(
         database.itemDao(),
         subtaskRepository,
+        // The stored windows as a flow: a change in the settings reaches the
+        // dashboard and the Listen tab without a restart. No row yet means the
+        // one-month default every install had before the windows existed.
+        collectionWindows = database.setupDao().observe(SETUP_ID)
+            .map { it?.collectionWindows ?: CollectionWindows.DEFAULT },
         clock = clock,
         timeZone = timeZone,
     )
