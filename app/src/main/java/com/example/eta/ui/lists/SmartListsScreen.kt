@@ -36,6 +36,7 @@ import com.example.eta.domain.recurrence.Rhythm
 import com.example.eta.domain.model.WeekParity
 import com.example.eta.ui.format.formatWeekdays
 import com.example.eta.domain.tutorial.TutorialSpot
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.attributes.RecurringAttributes
 import com.example.eta.domain.planning.startMinute
 import com.example.eta.domain.planning.endMinute
@@ -540,7 +541,7 @@ fun SmartListsScreen(
             // The same task on the same days: the form opens on what the routine
             // already is, and the time is for the user to move — the overlap warning
             // says when it still clashes.
-            initial = RecurringAttributes.of(routine, state.subtasks[routine.id].orEmpty())
+            initial = RecurringAttributes.of(routine, LocalExtrasDefaults.current, state.subtasks[routine.id].orEmpty())
                 .copy(weekdays = group.weekdays, growth = null),
             onDismiss = { addingSlotOf = null },
             onCreate = { name, note, attributes ->

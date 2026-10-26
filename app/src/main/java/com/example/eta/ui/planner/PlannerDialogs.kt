@@ -30,6 +30,8 @@ import com.example.eta.ui.attributes.MARGIN_STEP
 import com.example.eta.ui.attributes.MIN_MARGIN
 import com.example.eta.ui.attributes.TodoAttributeFields
 import com.example.eta.ui.attributes.TodoAttributes
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.LocalPointsVisible
 import com.example.eta.domain.model.BlockOrigin
@@ -970,8 +972,12 @@ fun NewTodoDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    val extrasDefaults = LocalExtrasDefaults.current
     var attributes by remember {
-        mutableStateOf(TodoAttributes().let { if (duration != null) it.copy(duration = duration) else it })
+        mutableStateOf(
+            TodoAttributes().withExtrasDefaults(extrasDefaults)
+                .let { if (duration != null) it.copy(duration = duration) else it },
+        )
     }
 
     PlannerDialog(title = "Neues ToDo", onDismiss = onDismiss) {

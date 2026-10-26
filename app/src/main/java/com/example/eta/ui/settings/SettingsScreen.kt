@@ -313,6 +313,7 @@ fun SettingsScreen(
                             SettingsPage.INFLATION -> InflationBox(setup, viewModel::update)
                             SettingsPage.CANCELLATION -> CancellationBox(setup, viewModel::update)
                             SettingsPage.COLLECTION -> CollectionWindowsBox(setup, viewModel::update)
+                            SettingsPage.EXTRAS -> ExtrasDefaultsBox(setup, viewModel::update)
                             else -> Unit
                         }
 
@@ -365,6 +366,7 @@ private enum class SettingsPage(val title: String, val section: SettingsSection)
     FEATURES("Advanced Features", SettingsSection.SETUP),
     FLEXIBILITY("Flexibilität", SettingsSection.SETUP),
     BREAKS("Pausen & Freizeit", SettingsSection.SETUP),
+    EXTRAS("Extras für neue Aufgaben", SettingsSection.SETUP),
     STATISTICS("Statistiken", SettingsSection.SETUP),
     INFLATION("Wertverfall", SettingsSection.SETUP),
     CANCELLATION("Absagen", SettingsSection.SETUP),
@@ -1132,6 +1134,61 @@ private fun DefaultBreakBox(setup: UserSetup, onChange: OnSetupChange) {
                     step = 5.minutes,
                 )
             }
+        }
+    }
+}
+
+/**
+ * "Extras für neue Aufgaben": which extras a card starts with when it is planned
+ * for the first time — see `ExtrasDefaults`.
+ *
+ * Saved with "Sichern" like the other answers. Only switches: an extra switched
+ * on starts with what its checkbox in the card gives when ticked, and every card
+ * can change it. Cards that already exist keep their own.
+ */
+@Composable
+private fun ExtrasDefaultsBox(setup: UserSetup, onChange: OnSetupChange) {
+    EtaSurface(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
+            EtaText(text = "Extras für neue Aufgaben", style = EtaTheme.typography.heading)
+            EtaText(
+                text = "Was unter „Extras“ schon angehakt ist, wenn du eine Aufgabe neu " +
+                    "anlegst oder eine Notiz ausfüllst. In jeder Karte änderbar; schon " +
+                    "geplante Aufgaben behalten ihre Extras. Die Standardpause steht unter " +
+                    "„Pausen & Freizeit“.",
+                style = EtaTheme.typography.caption,
+                color = EtaTheme.colors.textMuted,
+            )
+            CheckRow(
+                checked = setup.extrasEndSound,
+                onCheckedChange = { on -> onChange { it.copy(extrasEndSound = on) } },
+                label = "Ton am Ende",
+                hint = "Meldet sich, wenn die geplante Zeit abgelaufen ist.",
+            )
+            CheckRow(
+                checked = setup.extrasTravelBefore,
+                onCheckedChange = { on -> onChange { it.copy(extrasTravelBefore = on) } },
+                label = "Anfahrtszeit",
+                hint = "Startet mit 15 Minuten vor der Aufgabe.",
+            )
+            CheckRow(
+                checked = setup.extrasReturnAfter,
+                onCheckedChange = { on -> onChange { it.copy(extrasReturnAfter = on) } },
+                label = "Rückweg",
+                hint = "Startet mit 15 Minuten nach der Aufgabe.",
+            )
+            CheckRow(
+                checked = setup.extrasPomodoro,
+                onCheckedChange = { on -> onChange { it.copy(extrasPomodoro = on) } },
+                label = "Pomodoro",
+                hint = "Startet mit 30 Minuten Arbeit und 5 Minuten Pause.",
+            )
+            CheckRow(
+                checked = setup.extrasReminder,
+                onCheckedChange = { on -> onChange { it.copy(extrasReminder = on) } },
+                label = "Erinnerung",
+                hint = "Startet eine Stunde vor Beginn.",
+            )
         }
     }
 }

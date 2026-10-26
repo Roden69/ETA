@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.eta.ui.attributes.TodoAttributeFields
 import com.example.eta.ui.attributes.TodoAttributes
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaField
@@ -45,7 +47,8 @@ fun GoalDialog(
     onDismiss: () -> Unit,
     onConfirm: (name: String, attributes: TodoAttributes) -> Unit,
     initialName: String = "",
-    initialAttributes: TodoAttributes = TodoAttributes(),
+    /** A new card starts with the Extras switched on for new cards. */
+    initialAttributes: TodoAttributes = TodoAttributes().withExtrasDefaults(LocalExtrasDefaults.current),
     /** Whether the form offers Folgeaufgaben; a card that already exists has its own chain. */
     offerFollowUps: Boolean = false,
     /** ToDos the card can swallow as steps. */

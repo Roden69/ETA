@@ -502,6 +502,16 @@ data class UserSetup(
     val collectionDaysMust: Int = DEFAULT_COLLECTION_DAYS_MUST,
     val collectionDaysWant: Int = DEFAULT_COLLECTION_DAYS_WANT,
     val collectionDaysNoPriority: Int = DEFAULT_COLLECTION_DAYS_NO_PRIORITY,
+    /**
+     * Which Extras a newly planned card starts with — see [ExtrasDefaults].
+     * Columns added by migration 37→38 with the values every form used before:
+     * the end sound on, the rest off.
+     */
+    val extrasEndSound: Boolean = true,
+    val extrasTravelBefore: Boolean = false,
+    val extrasReturnAfter: Boolean = false,
+    val extrasPomodoro: Boolean = false,
+    val extrasReminder: Boolean = false,
     val completedAt: Instant,
     val updatedAt: Instant,
 ) {
@@ -522,6 +532,17 @@ data class UserSetup(
             mustDays = collectionDaysMust,
             wantDays = collectionDaysWant,
             noPriorityDays = collectionDaysNoPriority,
+        )
+
+    /** The Extras a newly planned card starts with, as one value. */
+    @get:Ignore
+    val extrasDefaults: ExtrasDefaults
+        get() = ExtrasDefaults(
+            endSound = extrasEndSound,
+            travelBefore = extrasTravelBefore,
+            returnAfter = extrasReturnAfter,
+            pomodoro = extrasPomodoro,
+            reminder = extrasReminder,
         )
 
     companion object {

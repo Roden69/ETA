@@ -95,3 +95,18 @@ save path. `ExtrasBox` (in the same package) folds all of it away between "Dauer
 and Sichern, with the header saying how many are on, because a fold that gives no
 account of what it hides makes the user open it to find out.
 
+**Which extras a new card starts with is the user's** ("Einstellungen → Extras für
+neue Aufgaben", `UserSetup.extrasDefaults` → `ExtrasDefaults`, handed down as
+`LocalExtrasDefaults`). Five switches: Ton am Ende, Anfahrtszeit, Rückweg, Pomodoro,
+Erinnerung; a switched-on extra starts with what its checkbox gives when ticked
+(`DEFAULT_MARGIN`, `DEFAULT_POMODORO_*`, `DEFAULT_REMINDER_LEAD_HOURS`). They apply
+only where a card is planned for the first time: every new-card form
+(`TodoAttributes().withExtrasDefaults(…)`, likewise `RecurringAttributes`,
+`AppointmentAttributes` and `newGrowth()`) and a bare note being filled in
+(`TodoAttributes.of`/`RecurringAttributes.of` with `!item.isConcretized`). The end
+sound is set outright, since such a card was never asked; the other four are only
+added, so an extra the form already carries keeps its value. A concretized card
+keeps its own extras. Before the setting every new-card form had the end sound on
+and a bare note had it off; now both follow the switch (on by default and after the
+37→38 upgrade). The default break stays a length under "Pausen & Freizeit".
+

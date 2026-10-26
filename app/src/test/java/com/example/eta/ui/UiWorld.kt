@@ -16,6 +16,8 @@ import com.example.eta.scenario.SeedCard
 import com.example.eta.scenario.SetupPersona
 import com.example.eta.ui.components.Features
 import com.example.eta.ui.components.LocalDefaultBreakAfter
+import com.example.eta.ui.components.LocalExtrasDefaults
+import com.example.eta.domain.setup.ExtrasDefaults
 import com.example.eta.ui.components.LocalEtaClock
 import com.example.eta.ui.components.LocalFeatures
 import com.example.eta.ui.components.LocalPointsVisible
@@ -116,6 +118,7 @@ class UiWorld(
             ),
             pointsVisible = stored.pointsSystem,
             defaultBreakAfter = stored.defaultBreakAfter,
+            extrasDefaults = stored.extrasDefaults,
         )
     }
 
@@ -146,6 +149,7 @@ class UiWorld(
         val features: Features,
         val pointsVisible: Boolean,
         val defaultBreakAfter: Duration?,
+        val extrasDefaults: ExtrasDefaults,
     )
 }
 
@@ -161,6 +165,7 @@ fun EtaUiHost(world: UiWorld, locals: UiWorld.Locals, content: @Composable () ->
             LocalFeatures provides locals.features,
             LocalPointsVisible provides locals.pointsVisible,
             LocalDefaultBreakAfter provides locals.defaultBreakAfter,
+            LocalExtrasDefaults provides locals.extrasDefaults,
             content = content,
         )
     }

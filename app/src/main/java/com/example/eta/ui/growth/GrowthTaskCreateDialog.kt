@@ -16,6 +16,8 @@ import com.example.eta.domain.recurrence.weekOccupancy
 import com.example.eta.ui.attributes.RecurringAttributeFields
 import com.example.eta.ui.attributes.RecurringAttributes
 import com.example.eta.ui.attributes.growthIssuesFor
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaDialog
@@ -48,7 +50,8 @@ fun GrowthTaskCreateDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var attributes by remember { mutableStateOf(RecurringAttributes.newGrowth()) }
+    val extrasDefaults = LocalExtrasDefaults.current
+    var attributes by remember { mutableStateOf(RecurringAttributes.newGrowth().withExtrasDefaults(extrasDefaults)) }
 
     val overlaps = remember(attributes, definitions) {
         recurringOverlaps(attributes.slots(), definitions)
