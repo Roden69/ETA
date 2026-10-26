@@ -106,8 +106,9 @@ fun SwipeRightToAct(
                         }
                     } ?: return@awaitEachGesture
                     val released = horizontalDrag(drag.id) { change ->
-                        change.consume()
+                        // Read before consuming: a consumed change reports no movement.
                         offsetPx = (offsetPx + change.positionChange().x).coerceIn(0f, widthPx)
+                        change.consume()
                     }
                     val commit = released && latestEnabled && swipeCommits(offsetPx, widthPx)
                     settle()
