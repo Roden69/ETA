@@ -58,7 +58,8 @@ data class LegendEntry(
  *
  * [tasks] are the standing tasks themselves, each stretch with its colour and
  * name — the chart over the list of standing tasks. Stretches that overlap on a
- * day sit side by side in lanes rather than covering each other. Without [tasks]
+ * day sit side by side in lanes rather than covering each other, and only those: a
+ * stretch that overlaps nothing keeps the full width. Without [tasks]
  * (an editor's preview) only what is booked and the form's own mark are drawn.
  *
  * [draft] is what a form being filled in would add, drawn in the accent colour
@@ -123,10 +124,10 @@ fun WeekSchemeChart(
 
                 val bars = tasks?.get(day).orEmpty()
                 if (bars.isNotEmpty()) {
-                    val (lanes, count) = overlapLanes(bars.map { it.range })
-                    val laneWidth = columnWidth / count
+                    val lanes = overlapLanes(bars.map { it.range })
                     bars.forEachIndexed { i, bar ->
-                        span(x + lanes[i] * laneWidth, laneWidth, bar.range, bar.color, inset = laneGap)
+                        val laneWidth = columnWidth / lanes[i].laneCount
+                        span(x + lanes[i].lane * laneWidth, laneWidth, bar.range, bar.color, inset = laneGap)
                     }
                 }
 

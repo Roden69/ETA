@@ -80,21 +80,46 @@ fun freeSpans(booked: List<IntRange>): List<IntRange> = buildList {
     if (cursor < MINUTES_PER_DAY) add(cursor until MINUTES_PER_DAY)
 }
 
+/** Where one stretch of a day is drawn: its lane, and how many lanes its cluster needs. */
+data class StretchLane(
+    /** Counted from 0 within the stretch's cluster. */
+    val lane: Int,
+    /** The stretch is drawn 1/[laneCount] of the column wide. */
+    val laneCount: Int,
+)
+
 /**
  * The side-by-side lane each stretch of one day is drawn in, and how many lanes
- * the day needs.
+ * its cluster needs.
  *
  * Stretches that overlap in time must not be drawn on top of each other, or the
- * one underneath vanishes. Greedy by start: a stretch takes the first lane whose
- * previous stretch has ended before it begins, and a new lane only when none is
- * free. Answers the lane of each stretch in the order given, and the count.
+ * one underneath vanishes. Stretches are grouped into **clusters**: a run of
+ * stretches linked by overlaps, so A–B and B–C make one cluster even when A and C
+ * do not meet. Only stretches of the same cluster share their width. A stretch
+ * that overlaps nothing keeps the whole column, however busy another part of the
+ * day is — the lane count is per cluster, never per day.
+ *
+ * Within a cluster, greedy by start: a stretch takes the first lane whose previous
+ * stretch has ended before it begins, and a new lane only when none is free. For
+ * intervals that is the fewest lanes possible. Two stretches that share a minute
+ * overlap; the next minute does not. Answers in the order given.
  */
-fun overlapLanes(stretches: List<IntRange>): Pair<List<Int>, Int> {
-    val laneEnds = mutableListOf<Int>()
+fun overlapLanes(stretches: List<IntRange>): List<StretchLane> {
     val lanes = IntArray(stretches.size)
-    stretches.indices
-        .sortedWith(compareBy({ stretches[it].first }, { stretches[it].last }))
-        .forEach { index ->
+    val laneCounts = IntArray(stretches.size)
+    val byStart = stretches.indices.sortedWith(compareBy({ stretches[it].first }, { stretches[it].last }))
+    var clusterFrom = 0
+    while (clusterFrom < byStart.size) {
+        // The cluster grows while the next stretch starts before any member has ended.
+        var clusterTo = clusterFrom
+        var reach = stretches[byStart[clusterFrom]].last
+        while (clusterTo + 1 < byStart.size && stretches[byStart[clusterTo + 1]].first <= reach) {
+            clusterTo++
+            reach = maxOf(reach, stretches[byStart[clusterTo]].last)
+        }
+        val cluster = byStart.subList(clusterFrom, clusterTo + 1)
+        val laneEnds = mutableListOf<Int>()
+        cluster.forEach { index ->
             val stretch = stretches[index]
             var lane = laneEnds.indexOfFirst { it < stretch.first }
             if (lane < 0) {
@@ -105,7 +130,10 @@ fun overlapLanes(stretches: List<IntRange>): Pair<List<Int>, Int> {
             }
             lanes[index] = lane
         }
-    return lanes.toList() to laneEnds.size
+        cluster.forEach { laneCounts[it] = laneEnds.size }
+        clusterFrom = clusterTo + 1
+    }
+    return stretches.indices.map { StretchLane(lanes[it], laneCounts[it]) }
 }
 
 /**
