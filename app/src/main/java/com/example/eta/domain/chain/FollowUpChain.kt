@@ -10,7 +10,7 @@ fun Item.waitingFor(predecessorId: String, now: Instant): Item =
 
 /**
  * A follow-up that still waits for its predecessor: it has no [Item.enteredCollectionAt],
- * so it is not plannable and its one-month clock has not started.
+ * so it is not plannable and its waiting window has not started.
  */
 fun Item.isWaitingFollowUp(): Boolean =
     followUpOfId != null && stage == Stage.COLLECTION && enteredCollectionAt == null

@@ -400,13 +400,13 @@ fun TodoAttributeFields(
             hint = when {
                 value.unlockFixed && later ->
                     "Steht fest und lässt sich nur noch vorziehen, nicht mehr nach " +
-                        "hinten schieben. Die Monatsfrist bis zur Sperrliste läuft ab " +
+                        "hinten schieben. Die Frist bis zur Sperrliste läuft ab " +
                         "diesem Tag."
                 value.unlockFixed ->
                     "Steht fest — die Aufgabe ist freigeschaltet und lässt sich nicht " +
                         "mehr nach hinten schieben."
                 later ->
-                    "Vorher lässt sich die Aufgabe nicht einplanen. Die Monatsfrist bis " +
+                    "Vorher lässt sich die Aufgabe nicht einplanen. Die Frist bis " +
                         "zur Sperrliste läuft erst ab diesem Tag. Einmal gesichert, lässt " +
                         "sich der Tag nur noch vorziehen."
                 else ->

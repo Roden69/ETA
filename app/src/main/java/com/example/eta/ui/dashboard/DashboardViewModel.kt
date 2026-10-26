@@ -61,7 +61,6 @@ import com.example.eta.domain.reward.plannedYield
 import com.example.eta.domain.reward.yieldOf
 import com.example.eta.domain.streak.Streak
 import com.example.eta.domain.streak.streakOf
-import com.example.eta.domain.staging.daysUntilBan
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.Duration
@@ -265,7 +264,6 @@ class DashboardViewModel(
         itemRepository.observeOpenDeadlines(),
         itemRepository.observeCriticalCollectionItems(),
     ) { balance, todayBlocks, tomorrowBlocks, deadlines, criticalItems ->
-        val now = clock.now()
         DashboardUiState(
             today = today,
             tomorrow = tomorrow,
@@ -277,9 +275,7 @@ class DashboardViewModel(
             todayBlocks = todayBlocks,
             tomorrowBlocks = tomorrowBlocks,
             deadlines = deadlines,
-            critical = criticalItems.mapNotNull { item ->
-                item.daysUntilBan(now, timeZone)?.let { CriticalTodo(item, it) }
-            },
+            critical = criticalItems.map { CriticalTodo(it.item, it.daysUntilBan) },
         )
     }.combine(phaseStatus()) { state, phase ->
         state.copy(phase = phase)

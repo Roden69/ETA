@@ -42,7 +42,7 @@ on the screen could hold them:
   without any migration, those rows always having been ordinary definitions. See
   *The standing schedule* under *Step 18*. Since step 25 the box opens with the
   **incomplete recurring notes** (moved out of the Sammelliste on this screen only —
-  they still sit in `Stage.COLLECTION` and on its one-month clock) and the
+  they still sit in `Stage.COLLECTION` and on its waiting window) and the
   **Wochenschema** below them — see *Step 25*.
 
 **The chart's colours are named under it** (issue #35). `WeekSchemeChart` draws

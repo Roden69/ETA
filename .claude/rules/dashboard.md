@@ -61,7 +61,7 @@ for that day, oldest first; see *Making up a missed evening* in `streak-reevalua
 It is not composed in the tutorial's sandbox.
 
 - **"Kritisch" means about to be banned onto the Sperrliste**, not about to miss a
-  deadline. `Konzept.md` attaches that sentence to the one-month rule with an arrow,
+  deadline. `Konzept.md` attaches that sentence to the waiting-window rule with an arrow,
   and box 3 already covers deadlines — reading it as deadlines would make the two
   boxes redundant. See `isCriticalInCollection`.
 - **`PhaseBox` insists only once the phase is owed.** `DailyPhaseStatus.owedFrom` is

@@ -54,7 +54,7 @@ import com.example.eta.domain.setup.UserSetup
         SleepLog::class,
         Note::class,
     ],
-    version = 36,
+    version = 37,
     exportSchema = true,
 )
 @ColumnTypeConverters(Converters::class)
@@ -1080,6 +1080,34 @@ val MIGRATION_35_36 = object : Migration(35, 36) {
 }
 
 /**
+ * Version 37: the Sammelliste's waiting time per priority ("Sammelliste" settings page).
+ *
+ * Five `user_setup` columns, all `INTEGER NOT NULL DEFAULT 30` — one month, the
+ * window every install had before the windows existed. An upgraded account keeps
+ * that everywhere, so nothing is banned by surprise; the new install defaults
+ * (15 / 30 / 60 / 90 / 30) live in `UserSetup`, not in the schema.
+ */
+val MIGRATION_36_37 = object : Migration(36, 37) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "ALTER TABLE `user_setup` ADD COLUMN `collectionDaysUrgentMust` INTEGER NOT NULL DEFAULT 30",
+        )
+        connection.execSQL(
+            "ALTER TABLE `user_setup` ADD COLUMN `collectionDaysUrgentWant` INTEGER NOT NULL DEFAULT 30",
+        )
+        connection.execSQL(
+            "ALTER TABLE `user_setup` ADD COLUMN `collectionDaysMust` INTEGER NOT NULL DEFAULT 30",
+        )
+        connection.execSQL(
+            "ALTER TABLE `user_setup` ADD COLUMN `collectionDaysWant` INTEGER NOT NULL DEFAULT 30",
+        )
+        connection.execSQL(
+            "ALTER TABLE `user_setup` ADD COLUMN `collectionDaysNoPriority` INTEGER NOT NULL DEFAULT 30",
+        )
+    }
+}
+
+/**
  * Reconciles both shipped version-28 schemas without rewriting their history.
  *
  * The fork added night corrections where upstream added flexibility switches.
@@ -1147,5 +1175,6 @@ internal val ETA_DATABASE_MIGRATIONS = arrayOf(
     MIGRATION_33_34,
     MIGRATION_34_35,
     MIGRATION_35_36,
+    MIGRATION_36_37,
     MIGRATION_28_33,
 )
