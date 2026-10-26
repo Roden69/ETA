@@ -263,6 +263,14 @@ class WeekPlannerViewModel(
         viewModelScope.launch { itemRepository.moveTo(item, Stage.COLLECTION) }
     }
 
+    /**
+     * Throws a Sammelliste ToDo away. The screen asks first; a waiting step's
+     * successors are handled by [ItemRepository.delete].
+     */
+    fun delete(item: Item) {
+        viewModelScope.launch { itemRepository.delete(item) }
+    }
+
     val today: LocalDate get() = weekPlanningService.today()
 
     /**

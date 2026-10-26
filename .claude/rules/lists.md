@@ -16,6 +16,16 @@ Tagesliste of the day planner — so *moving* a card here would be a second rout
 around the rules those phases enforce. The way to move a card is to run the phase
 that moves it. Keep it that way when adding to this screen.
 
+**One swipe moves a card back, and only that one.** A Wochenliste row swiped to the
+right returns to the Sammelliste through `SmartListsViewModel.returnToCollection`,
+which is the same `ItemRepository.moveTo(item, Stage.COLLECTION)` the weekly planning's
+"Zurück in die Sammelliste" calls (issue #61). This lifts the read-only rule for that
+single direction; nothing else on the screen moves a card. It does not dodge the
+Sperrliste: `moveTo` into the Sammelliste restarts the one-month clock, exactly as the
+planning's own return does, so the swipe adds no route the phase does not already
+offer. A Sammelliste row swiped to the right asks the wastebasket's "Löschen?" question
+first; a cancelled confirmation leaves the row where it was.
+
 It needed no new data at first: `observeStage`, `observeDay`, `observeDayPlan` and
 `observeErfolgsliste` already carried everything. Sections collapse, and since
 step 31 **every one starts closed and then stays the way it was left**, across

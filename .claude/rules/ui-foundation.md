@@ -22,6 +22,14 @@ wastebasket drawn on a `Canvas` in six strokes — there is no icon set, and one
 of vector assets for one glyph would be worse than drawing it. Build new UI from
 these rather than reaching for raw `Box`/`BasicText` per screen.
 
+`SwipeRightToAct` (`ui/components/SwipeToAct.kt`) is the one swipe in the app. The row
+follows the finger to the right only and reveals a strip with its label (`danger` for
+delete and cancel). Past 40% of the width (`swipeCommits`) the release calls `onSwiped`;
+every release springs the row back to rest, so callers need no reset. Leftward drags
+are taken but move nothing. It is built on `detectHorizontalDragGestures`, so vertical
+scrolling and the taps and long presses inside the row work as before, and the action
+is also offered to accessibility as a custom action with the same label.
+
 `EtaTimePicker` is a hand-built clock dial in `androidx.compose.ui.window.Dialog`
 (compose-ui, not Material): tap the field, pick the hour, then the minute, the way
 Android's own picker works. It is one `Canvas` — numbers, hand and knob are all

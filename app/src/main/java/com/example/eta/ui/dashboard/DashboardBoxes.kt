@@ -62,6 +62,7 @@ import com.example.eta.domain.tutorial.TutorialSignal
 import com.example.eta.ui.components.QuantityText
 import com.example.eta.ui.components.EtaTimePickerDialog
 import com.example.eta.ui.components.ConfirmDialog
+import com.example.eta.ui.components.SwipeRightToAct
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatCountdown
 import com.example.eta.ui.format.formatLong
@@ -775,6 +776,12 @@ fun TasksBox(
     onStartChange: ((BlockWithItem, LocalTime) -> Unit)? = null,
     onUncancel: ((BlockWithItem) -> Unit)? = null,
     /**
+     * Swiped right on a row still open: called off, as the planner's plain
+     * "Absagen" does, with no question asked. Reversible through the long press
+     * "Doch einplanen". Null where there is no planner to call it off in.
+     */
+    onCancel: ((BlockWithItem) -> Unit)? = null,
+    /**
      * A long press on a row still open: the same "Bearbeiten" window the planner
      * opens. Handed the block's **id** — the gesture outlives the row it was
      * read from, and an id cannot go stale.
@@ -833,15 +840,31 @@ fun TasksBox(
                 )
             } else {
                 blocks.forEach { entry ->
-                    TaskRow(
-                        entry = entry,
-                        onToggle = onToggle,
-                        onDurationChange = onDurationChange,
-                        onStartChange = onStartChange,
-                        onUncancel = onUncancel,
-                        onEdit = onEdit,
-                        timer = timer,
-                    )
+                    key(entry.block.id) {
+                        val row: @Composable () -> Unit = {
+                            TaskRow(
+                                entry = entry,
+                                onToggle = onToggle,
+                                onDurationChange = onDurationChange,
+                                onStartChange = onStartChange,
+                                onUncancel = onUncancel,
+                                onEdit = onEdit,
+                                timer = timer,
+                            )
+                        }
+                        if (onCancel == null) {
+                            row()
+                        } else {
+                            SwipeRightToAct(
+                                label = "Absagen",
+                                danger = true,
+                                enabled = entry.block.isOpen,
+                                onSwiped = { onCancel(entry) },
+                            ) {
+                                row()
+                            }
+                        }
+                    }
                 }
             }
         }

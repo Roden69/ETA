@@ -100,6 +100,11 @@ It is not composed in the tutorial's sandbox.
   given to something else: sliding is what a *drop* does, where the user is choosing
   a time and the plan may help, while un-cancelling is a claim about a slot that was
   already yours, and if it is gone the honest answer is to say so.
+- **A swipe to the right cancels an open row** (issue #61), with no question asked. It
+  is the planner's plain "Absagen" (`DayPlannerViewModel.cancel`, not held down), so
+  the row is marked cancelled and "Doch einplanen" undoes it as before. Only "Heute
+  anstehend" carries the swipe, because the planner is for today; "Morgen anstehend"
+  has no gesture. A cancelled row and a left swipe do nothing.
 - **The Überschneidung box** reports overlapping blocks — all of them, whatever
   caused them, because "two things at the same time" is one problem to the person
   having it. **Today, and tomorrow only once its plan is confirmed**: before that
