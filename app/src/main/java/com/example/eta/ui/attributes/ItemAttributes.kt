@@ -157,7 +157,7 @@ data class TodoAttributes(
     /**
      * "Freigeschaltet ab": the first day the card may be planned for. Null is
      * "Heute" — free at once — and is stored as no date at all, so finishing a
-     * note that has waited three weeks does not move its one-month clock.
+     * note that has waited three weeks does not move its Sperrliste clock.
      */
     val unlockFrom: LocalDate? = null,
     /**

@@ -24,7 +24,7 @@ everything around it. The dots are tappable too.
 
 **The second page makes a recurring card.** `Item.newQuickRecurring` puts a RECURRING
 item in the Sammelliste with no rule, no start time and no duration, beside the bare
-ToDos — same one-month clock, same Sperrliste at the end of it, because an unanswered
+ToDos — same Sperrliste clock (the window for cards without priority), same Sperrliste at the end of it, because an unanswered
 note is being hoarded whichever kind it is. It occupies no day meanwhile, expansion
 skipping any definition missing one of those three.
 

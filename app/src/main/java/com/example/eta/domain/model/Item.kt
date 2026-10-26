@@ -57,8 +57,8 @@ data class Item(
      *
      * The column is still called `targetDate`, from when it was the day the user
      * was aiming for and the card unlocked a week before it. Since step 36 it is
-     * the unlock day itself — see [availableFrom] — and the one-month clock to
-     * the Sperrliste does not start before it.
+     * the unlock day itself — see [availableFrom] — and the clock to the
+     * Sperrliste (its priority's window) does not start before it.
      */
     val targetDate: LocalDate? = null,
     /** Planning estimate for TODO/RECURRING. The value actually earned comes from the block. */
