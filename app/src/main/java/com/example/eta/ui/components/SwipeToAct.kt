@@ -2,7 +2,10 @@ package com.example.eta.ui.components
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -42,9 +46,10 @@ import kotlinx.coroutines.launch
  * it where it was without any reset from the caller. A committed row usually
  * leaves the list on its own, and a cancelled block stays visible struck through.
  *
- * Only horizontal drags are claimed, after the drag slop, so vertical scrolling
- * and taps on the content are unaffected. Leftward drags are taken but move
- * nothing. The same action is offered to accessibility services as a custom action.
+ * Only a drag to the **right** is claimed, after the drag slop, so vertical
+ * scrolling, taps on the content and a drag to the left are left to whatever
+ * holds the row — the weekly planning's pages still turn from a card. The same
+ * action is offered to accessibility services as a custom action.
  *
  * [danger] colours the strip for destructive actions (delete, cancel); otherwise
  * it uses the accent.
@@ -88,19 +93,26 @@ fun SwipeRightToAct(
                 )
             }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { settling.value?.cancel() },
-                    onDragEnd = {
-                        val commit = latestEnabled && swipeCommits(offsetPx, widthPx)
-                        settle()
-                        if (commit) latestOnSwiped()
-                    },
-                    onDragCancel = { settle() },
-                    onHorizontalDrag = { change, dragAmount ->
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Claimed only once the slop is crossed to the right: an unconsumed
+                    // change keeps the detection waiting, so a drag to the left reaches
+                    // the pager around the row and ends this gesture when it consumes.
+                    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                        if (latestEnabled && over > 0f) {
+                            change.consume()
+                            settling.value?.cancel()
+                            offsetPx = (offsetPx + over).coerceIn(0f, widthPx)
+                        }
+                    } ?: return@awaitEachGesture
+                    val released = horizontalDrag(drag.id) { change ->
                         change.consume()
-                        if (latestEnabled) offsetPx = (offsetPx + dragAmount).coerceIn(0f, widthPx)
-                    },
-                )
+                        offsetPx = (offsetPx + change.positionChange().x).coerceIn(0f, widthPx)
+                    }
+                    val commit = released && latestEnabled && swipeCommits(offsetPx, widthPx)
+                    settle()
+                    if (commit) latestOnSwiped()
+                }
             },
     ) {
         SwipeBackdrop(label = label, danger = danger, revealPx = { offsetPx })
@@ -131,17 +143,20 @@ internal fun swipeCommits(offsetPx: Float, widthPx: Float): Boolean =
  * nothing at rest.
  *
  * [revealPx] is read here rather than in the caller, so a drag recomposes this
- * strip and not the row's content.
+ * strip and not the row's content. At rest the strip is not composed at all, so
+ * its label is not a second text beside the row's own.
  */
 @Composable
 private fun BoxScope.SwipeBackdrop(label: String, danger: Boolean, revealPx: () -> Float) {
+    val reveal = revealPx()
+    if (reveal <= 0f) return
     val tone = if (danger) EtaTheme.colors.dangerSoft else EtaTheme.colors.accentSoft
     val ink = if (danger) EtaTheme.colors.danger else EtaTheme.colors.accent
     Box(modifier = Modifier.matchParentSize().clipToBounds(), contentAlignment = Alignment.CenterStart) {
         Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(with(LocalDensity.current) { revealPx().toDp() })
+                .width(with(LocalDensity.current) { reveal.toDp() })
                 .background(tone)
                 .padding(start = EtaTheme.spacing.md),
             contentAlignment = Alignment.CenterStart,
