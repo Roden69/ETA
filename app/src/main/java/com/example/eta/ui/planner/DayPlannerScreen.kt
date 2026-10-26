@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -249,7 +250,7 @@ fun DayPlannerScreen(
                         passedAbove = state.passedPriorities,
                         canSkip = state.canSkipPriority,
                         skipped = state.prioritySkipped,
-                        onSkipTier = viewModel::skipPriority,
+                        onSkipTier = { state.revolverPriority?.let(viewModel::skipPriority) },
                         onReset = viewModel::resetPriority,
                     )
                 }
@@ -917,6 +918,7 @@ private fun TierCell(tier: TierOverview, modifier: Modifier) {
             style = EtaTheme.typography.caption,
             color = if (offered) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         EtaText(
             text = "${tier.open} offen",
@@ -933,6 +935,7 @@ private fun TierCell(tier: TierOverview, modifier: Modifier) {
                 else -> EtaTheme.colors.textMuted
             },
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

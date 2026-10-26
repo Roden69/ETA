@@ -48,7 +48,7 @@ class DayScenarioTest {
 
             step("Überspringen ohne Erlaubnis: die Stufe bleibt") {
                 subscribed(vm.uiState) {
-                    vm.skipPriority()
+                    vm.skipPriority(Priority.URGENT_MUST)
                     // Wait for a later settings emission, not the unchanged initial tier.
                     changeSettings { it.copy(allowTodoBesideWeek = true) }
                     val state = awaitState(vm.uiState, "the planner recomputed after the skip") {
@@ -79,8 +79,10 @@ class DayScenarioTest {
                 changeSettings { it.copy(allowPrioritySkip = true) }
                 subscribed(vm.uiState) {
                     awaitState(vm.uiState, "the skip offered once allowed") { it.canSkipPriority }
+                    // The tier the user sees on offer after "Von vorn" is the top one again;
+                    // the screen passes the tier it shows, not the stale one before the reset.
                     vm.resetPriority()
-                    vm.skipPriority()
+                    vm.skipPriority(Priority.URGENT_MUST)
                     val state = awaitState(vm.uiState, "the next tier offered after the skip") {
                         it.revolverPriority == Priority.MUST
                     }
