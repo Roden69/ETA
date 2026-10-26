@@ -36,8 +36,8 @@ paths:
   `ItemRole.FREE_TIME`, so they notice whatever the user did to their schedule.
 
 This phase also owns the **Sperrliste sweep**. `sweepStaleCollectionItems` runs when
-the screen opens: the ban is a one-month rule, so weekly is timely enough and a
-daily pass would be noise. It had no caller before this.
+the screen opens: each card is judged by its own window (`CollectionWindows`, set on
+the Sammelliste settings page), and a daily pass would only be noise. It had no caller before this.
 
 **Mid-week top-up.** `WeekScope` distinguishes the scheduled phase (the week
 starting tomorrow) from a top-up (the seven days from today). They differ only in
@@ -98,6 +98,12 @@ The goals now sit at the **top of the Sammelliste column**, each with two action
 explicit choice, never a silent carry-over; `takeUnfinishedIntoWeek`), and **"Zurück
 in die Sammelliste"** is `returnToCollection`. The column opens as soon as none is left,
 because `observeUnfinishedWeekGoals` is a flow. The Listen tab's notices point here.
+
+**Swipes in the planning step (issue #61).** A card in "Diese Woche" swiped to the right
+goes back to the Sammelliste through `returnToCollection`, the same call as its tap. A
+card in the Sammelliste column swiped to the right asks "Löschen?" and then calls
+`WeekPlannerViewModel.delete`. Both rows use `SwipeRightToAct`, which springs back when
+nothing is confirmed.
 
 **Nothing leaves the Sammelliste column without a reason.** `weekPool`
 (`domain/planning/WeekPool.kt`) splits the ToDos into pullable and held, and each held

@@ -33,7 +33,7 @@ class RecurringTasksTest {
     )
 
     @Test
-    fun `variants of one task are one task with each weekday's own hour and length`() {
+    fun `variants of one task are one task with each variant's own hour and length`() {
         // The example from the issue: Mo, Mi, Fr with three different hours and lengths.
         val groups = groupRecurring(
             listOf(
@@ -48,16 +48,37 @@ class RecurringTasksTest {
         assertEquals(1, tasks.size)
         assertEquals(
             listOf(
-                Triple(DayOfWeek.MONDAY, LocalTime(14, 0), 1.hours),
-                Triple(DayOfWeek.WEDNESDAY, LocalTime(17, 0), 30.minutes),
-                Triple(DayOfWeek.FRIDAY, LocalTime(13, 0), 15.minutes),
+                Triple(setOf(DayOfWeek.MONDAY), LocalTime(14, 0), 1.hours),
+                Triple(setOf(DayOfWeek.WEDNESDAY), LocalTime(17, 0), 30.minutes),
+                Triple(setOf(DayOfWeek.FRIDAY), LocalTime(13, 0), 15.minutes),
             ),
-            tasks.single().rows.map { Triple(it.weekday, it.startTime, it.duration) },
+            tasks.single().variants.map { Triple(it.weekdays, it.startTime, it.duration) },
         )
     }
 
     @Test
-    fun `two hours on the same weekday are two rows on that day, earlier first`() {
+    fun `days with the same hour and length share one line, a different hour stays its own`() {
+        val groups = groupRecurring(
+            listOf(
+                definition("Vorlesung", RecurrenceRule.Weekly(DayOfWeek.MONDAY), LocalTime(8, 15), 90.minutes),
+                definition("Vorlesung", RecurrenceRule.Weekly(DayOfWeek.WEDNESDAY), LocalTime(8, 15), 90.minutes),
+                definition("Vorlesung", RecurrenceRule.Weekly(DayOfWeek.FRIDAY), LocalTime(9, 0), 90.minutes),
+            ),
+        )
+
+        val variants = recurringTasks(groups).single().variants
+
+        assertEquals(
+            listOf(
+                Triple(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), LocalTime(8, 15), 90.minutes),
+                Triple(setOf(DayOfWeek.FRIDAY), LocalTime(9, 0), 90.minutes),
+            ),
+            variants.map { Triple(it.weekdays, it.startTime, it.duration) },
+        )
+    }
+
+    @Test
+    fun `two hours on the same weekday are two variants, earlier first`() {
         val groups = groupRecurring(
             listOf(
                 definition("Achtsamkeit", RecurrenceRule.Weekly(DayOfWeek.MONDAY), LocalTime(18, 0), 10.minutes),
@@ -65,24 +86,31 @@ class RecurringTasksTest {
             ),
         )
 
-        val rows = recurringTasks(groups).single().rows
+        val variants = recurringTasks(groups).single().variants
 
-        assertEquals(listOf(LocalTime(8, 0), LocalTime(18, 0)), rows.map { it.startTime })
-        assertEquals(listOf(DayOfWeek.MONDAY, DayOfWeek.MONDAY), rows.map { it.weekday })
+        assertEquals(listOf(LocalTime(8, 0), LocalTime(18, 0)), variants.map { it.startTime })
+        assertEquals(listOf(setOf(DayOfWeek.MONDAY), setOf(DayOfWeek.MONDAY)), variants.map { it.weekdays })
     }
 
     @Test
-    fun `rows run Monday to Sunday whatever order the definitions came in`() {
+    fun `variants are ordered by their first weekday, then by hour`() {
         val groups = groupRecurring(
             listOf(
                 definition("Wäsche", RecurrenceRule.Weekly(DayOfWeek.SUNDAY), LocalTime(9, 0), 1.hours),
-                definition("Wäsche", RecurrenceRule.Weekly(DayOfWeek.TUESDAY), LocalTime(9, 0), 1.hours),
+                definition("Wäsche", RecurrenceRule.Weekly(DayOfWeek.TUESDAY), LocalTime(18, 0), 1.hours),
+                definition("Wäsche", RecurrenceRule.Weekly(DayOfWeek.TUESDAY), LocalTime(7, 0), 1.hours),
             ),
         )
 
+        val variants = recurringTasks(groups).single().variants
+
         assertEquals(
-            listOf(DayOfWeek.TUESDAY, DayOfWeek.SUNDAY),
-            recurringTasks(groups).single().rows.map { it.weekday },
+            listOf(
+                LocalTime(7, 0) to setOf(DayOfWeek.TUESDAY),
+                LocalTime(18, 0) to setOf(DayOfWeek.TUESDAY),
+                LocalTime(9, 0) to setOf(DayOfWeek.SUNDAY),
+            ),
+            variants.map { it.startTime to it.weekdays },
         )
     }
 
@@ -105,7 +133,7 @@ class RecurringTasksTest {
     }
 
     @Test
-    fun `a fortnightly variant keeps its own rows and does not merge with the weekly one`() {
+    fun `a fortnightly variant keeps its own line and does not merge with the weekly one`() {
         val groups = groupRecurring(
             listOf(
                 definition("Hausputz", RecurrenceRule.Weekly(DayOfWeek.SATURDAY), LocalTime(10, 0), 2.hours),
@@ -118,9 +146,9 @@ class RecurringTasksTest {
             ),
         )
 
-        val rows = recurringTasks(groups).single().rows
+        val variants = recurringTasks(groups).single().variants
 
-        assertEquals(2, rows.size)
-        assertEquals(2, rows.map { it.group.rhythm }.distinct().size)
+        assertEquals(2, variants.size)
+        assertEquals(2, variants.map { it.group.rhythm }.distinct().size)
     }
 }

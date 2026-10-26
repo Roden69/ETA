@@ -1,6 +1,7 @@
 package com.example.eta.ui.components
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.example.eta.domain.setup.ExtrasDefaults
 import kotlin.time.Duration
 
 /**
@@ -43,3 +44,13 @@ val LocalFeatures = staticCompositionLocalOf { Features() }
  * itself is decided in the domain (`effectiveBreakAfter`).
  */
 val LocalDefaultBreakAfter = staticCompositionLocalOf<Duration?> { null }
+
+/**
+ * Which Extras a card starts with when it is planned for the first time —
+ * `UserSetup.extrasDefaults`, handed down from the root like the flags above.
+ *
+ * Read where a form opens on a card that has never been asked: a new card, or a
+ * bare note being filled in (`withExtrasDefaults`). The default is what every
+ * form offered before the setting existed, which is what the tutorial sees.
+ */
+val LocalExtrasDefaults = staticCompositionLocalOf { ExtrasDefaults() }

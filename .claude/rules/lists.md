@@ -16,6 +16,16 @@ Tagesliste of the day planner — so *moving* a card here would be a second rout
 around the rules those phases enforce. The way to move a card is to run the phase
 that moves it. Keep it that way when adding to this screen.
 
+**One swipe moves a card back, and only that one.** A Wochenliste row swiped to the
+right returns to the Sammelliste through `SmartListsViewModel.returnToCollection`,
+which is the same `ItemRepository.moveTo(item, Stage.COLLECTION)` the weekly planning's
+"Zurück in die Sammelliste" calls (issue #61). This lifts the read-only rule for that
+single direction; nothing else on the screen moves a card. It does not dodge the
+Sperrliste: `moveTo` into the Sammelliste restarts the Sperrliste clock, exactly as the
+planning's own return does, so the swipe adds no route the phase does not already
+offer. A Sammelliste row swiped to the right asks the wastebasket's "Löschen?" question
+first; a cancelled confirmation leaves the row where it was.
+
 It needed no new data at first: `observeStage`, `observeDay`, `observeDayPlan` and
 `observeErfolgsliste` already carried everything. Sections collapse, and since
 step 31 **every one starts closed and then stays the way it was left**, across
@@ -42,15 +52,21 @@ on the screen could hold them:
   without any migration, those rows always having been ordinary definitions. See
   *The standing schedule* under *Step 18*. Since step 25 the box opens with the
   **incomplete recurring notes** (moved out of the Sammelliste on this screen only —
-  they still sit in `Stage.COLLECTION` and on its one-month clock) and the
+  they still sit in `Stage.COLLECTION` and on its waiting window) and the
   **Wochenschema** below them — see *Step 25*.
 
 **The chart's colours are named under it** (issue #35). `WeekSchemeChart` draws
 free time as the plain surface, what is booked as the grey, each task in its own
-colour (`ChartBar`, one per task, in lanes where stretches overlap) and the form in
-edit as the accent, with a collision in the danger colour. Its `WeekLegend` lists
+colour (`ChartBar`, one per task) and the form in edit as the accent, with a collision
+in the danger colour. Its `WeekLegend` lists
 exactly those colours with the task's name, so a bar is found by colour and name.
 Editor previews and the list use the same free-time colour.
+
+**Lanes are per cluster** (#57). Stretches that overlap sit side by side, each taking
+`1 / laneCount` of the column. `laneCount` is counted per cluster of linked overlaps
+(`overlapLanes` in `domain/recurrence/WeekScheme.kt`), never per weekday: a bar that
+meets nothing keeps the full column, and one overlap on a Wednesday does not halve the
+other Wednesday bars.
 
 **Attributes are editable, placement is not.** A wrong duration or priority is a
 typo, and running a whole planning phase to fix a typo is the tail wagging the dog.
@@ -75,17 +91,19 @@ The tab still moves nothing itself; this is the way to the screen that does.
 
 ### The standing schedule, as the list shows it
 
-**One block per task, one row per weekday and variant** (`recurringTasks` in
-`domain/recurrence/RecurringSchedule.kt`). A task whose weekdays have different
-hours or lengths ("Mo 14:00 · 1:00 h, Mi 17:00 · 0:30 h, Fr 13:00 · 0:15 h") is one
-block under its name; each row carries its own day, hour and length. Considered:
-one line per variant with aligned lists ("Mo, Mi, Fr · 14:00, 17:00, 13:00 ·
-1:00, 0:30, 0:15"). Rejected, because the columns only read correctly while their
-order is kept, and an added or dropped weekday silently shifts the others. Rows never
-merge variants into one value.
+**One block per task, one line per variant** (`recurringTasks` in
+`domain/recurrence/RecurringSchedule.kt`). A variant is a `RecurringGroup`: the weekdays
+that share one hour, length, rhythm and the rest, which `groupRecurring` already merges.
+Its line reads "Vorlesung — Mo, Mi, Fr · 08:15 · 1:30 h", with the rhythm named when it
+is not weekly. A task whose days differ in hour or length is one block of lines, each
+carrying the name, so every line reads on its own. Considered: aligned lists across
+variants ("Mo, Mi, Fr · 14:00, 17:00, 13:00 · 1:00, 0:30, 0:15"). Rejected, because the
+columns only read correctly while their order is kept, and an added or dropped weekday
+silently shifts the others. A line never folds variants with different hours or lengths
+into one value.
 
-**Order:** tasks by their earliest hour, then name; rows Monday to Sunday, and by
-hour within a day. The screen says so. Tapping a row opens the variant it belongs to
+**Order:** tasks by their earliest hour, then name; variants by their first weekday,
+then by hour. The screen says so. Tapping a line opens the variant it belongs to
 (`RecurringGroup`), so an edit changes that variant's hour and length only.
 
 **A second time slot** ("Weiterer Zeitplatz" in the task's dialog) opens the create

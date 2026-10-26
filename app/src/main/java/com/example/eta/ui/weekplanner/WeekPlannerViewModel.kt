@@ -167,8 +167,8 @@ class WeekPlannerViewModel(
             // The week being planned has to exist before its free hours can be counted.
             scheduleMaintenance.topUpUntil(weekEnd)
             _inflation.value = weekPlanningService.inflationPreview()
-            // The one-month ban is checked here: weekly is timely enough for a
-            // monthly rule, and doing it daily would only add noise.
+            // The ban is checked when the weekly planning opens, not daily: each card
+            // runs on its own window, and a daily check would only add noise.
             _banned.value = weekPlanningService.sweepStaleCollectionItems().takeIf { it > 0 }
         }
     }
@@ -261,6 +261,14 @@ class WeekPlannerViewModel(
      */
     fun returnToCollection(item: Item) {
         viewModelScope.launch { itemRepository.moveTo(item, Stage.COLLECTION) }
+    }
+
+    /**
+     * Throws a Sammelliste ToDo away. The screen asks first; a waiting step's
+     * successors are handled by [ItemRepository.delete].
+     */
+    fun delete(item: Item) {
+        viewModelScope.launch { itemRepository.delete(item) }
     }
 
     val today: LocalDate get() = weekPlanningService.today()

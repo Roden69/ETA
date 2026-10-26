@@ -34,6 +34,8 @@ import com.example.eta.domain.recurrence.slotOccupancy
 import com.example.eta.domain.recurrence.weekOccupancy
 import com.example.eta.domain.setup.UserSetup
 import com.example.eta.domain.setup.isMorningRoutine
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.attributes.CategoryField
 import com.example.eta.ui.attributes.DEFAULT_DURATION
 import com.example.eta.ui.attributes.MIN_TASK_DURATION
@@ -345,8 +347,9 @@ fun ItemEditDialog(
 ) {
     var name by remember(item.id) { mutableStateOf(item.name) }
     var note by remember(item.id) { mutableStateOf(item.note.orEmpty()) }
-    var todo by remember(item.id) { mutableStateOf(TodoAttributes.of(item, today, subtasks)) }
-    var recurring by remember(item.id) { mutableStateOf(RecurringAttributes.of(item, subtasks)) }
+    val extrasDefaults = LocalExtrasDefaults.current
+    var todo by remember(item.id) { mutableStateOf(TodoAttributes.of(item, today, extrasDefaults, subtasks)) }
+    var recurring by remember(item.id) { mutableStateOf(RecurringAttributes.of(item, extrasDefaults, subtasks)) }
     val isRecurring = item.type == ItemType.RECURRING
 
     ListDialog(title = "Bearbeiten", onDismiss = onDismiss) {
@@ -452,7 +455,8 @@ fun TodoCreateDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var attributes by remember { mutableStateOf(TodoAttributes()) }
+    val extrasDefaults = LocalExtrasDefaults.current
+    var attributes by remember { mutableStateOf(TodoAttributes().withExtrasDefaults(extrasDefaults)) }
 
     ListDialog(title = "Neue Aufgabe", onDismiss = onDismiss) {
         EtaText(
@@ -522,9 +526,10 @@ fun RecurringCreateDialog(
     foldCandidates: List<FoldCandidate> = emptyList(),
     /**
      * What the form opens on. The week timetable hands in the weekday, hour and
-     * length of the box that was shaped there; everything else is the default.
+     * length of the box that was shaped there; everything else is the default,
+     * with the Extras switched on for new cards.
      */
-    initial: RecurringAttributes = RecurringAttributes(),
+    initial: RecurringAttributes = RecurringAttributes().withExtrasDefaults(LocalExtrasDefaults.current),
     /** The heading; a second time slot of a routine says so. */
     title: String = "Neue wiederkehrende Aufgabe",
     /** What the name and note open on: a second slot starts as a copy of its routine. */
@@ -739,8 +744,9 @@ fun RecurringGroupEditDialog(
     val item = group.representative
     var name by remember(group.ids) { mutableStateOf(item.name) }
     var note by remember(group.ids) { mutableStateOf(item.note.orEmpty()) }
+    val extrasDefaults = LocalExtrasDefaults.current
     var attributes by remember(group.ids) {
-        mutableStateOf(RecurringAttributes.of(item, subtasks).copy(weekdays = group.weekdays))
+        mutableStateOf(RecurringAttributes.of(item, extrasDefaults, subtasks).copy(weekdays = group.weekdays))
     }
     val overlaps = remember(attributes, definitions) {
         recurringOverlaps(attributes.slots(), definitions, ignoreIds = group.ids)

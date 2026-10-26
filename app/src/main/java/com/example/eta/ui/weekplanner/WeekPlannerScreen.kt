@@ -39,6 +39,7 @@ import com.example.eta.domain.planning.costOf
 import com.example.eta.ui.attributes.TodoAttributes
 import com.example.eta.ui.calendar.CalendarEventsSection
 import com.example.eta.ui.calendar.CalendarEventsViewModel
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.components.ConfirmDialog
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.LocalPointsVisible
@@ -51,6 +52,7 @@ import com.example.eta.ui.components.EtaProgressBar
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.components.SwipeRightToAct
 import com.example.eta.ui.components.EtaTextField
 import com.example.eta.ui.format.formatLong
 import com.example.eta.ui.format.formatMinutes
@@ -124,6 +126,8 @@ fun WeekPlannerScreen(
     var adding by remember { mutableStateOf(false) }
     // A Sammelliste or week card still missing its answers, asked for in the dialog.
     var filling by remember { mutableStateOf<FillIn?>(null) }
+    // A Sammelliste card swiped away, waiting for the 'Löschen?' answer.
+    var deleting by remember { mutableStateOf<Item?>(null) }
     // Each step's scroll position, held up here: paging away from a step, or the
     // timetable replacing the whole screen, would otherwise start it at the top.
     val pageScrolls = Step.entries.associateWith { rememberScrollState() }
@@ -221,6 +225,7 @@ fun WeekPlannerScreen(
                                 viewModel,
                                 onAdd = { adding = true },
                                 onFillIn = { item, intoWeek -> filling = FillIn(item, intoWeek) },
+                                onDelete = { deleting = it },
                             )
                         }
                     }
@@ -296,12 +301,27 @@ fun WeekPlannerScreen(
             hint = "Ohne Kategorie, Priorität und Dauer lässt sich ein ToDo nicht verplanen.",
             confirmLabel = if (fill.intoWeek) "Speichern und in die Woche" else "Speichern",
             initialName = fill.item.name,
-            initialAttributes = TodoAttributes.of(fill.item, viewModel.today),
+            initialAttributes = TodoAttributes.of(fill.item, viewModel.today, LocalExtrasDefaults.current),
             foldCandidates = state.foldable.foldCandidatesExcept(fill.item.id),
             onDismiss = { filling = null },
             onConfirm = { name, attributes ->
                 viewModel.concretizeGoal(fill.item, name, attributes, fill.intoWeek)
                 filling = null
+            },
+        )
+    }
+
+    deleting?.let { item ->
+        ConfirmDialog(
+            title = "Löschen?",
+            message = "„${item.name}“ wird mit allen Terminen entfernt, auch mit " +
+                "den schon abgehakten — die verlassen damit die Erfolgsliste. Das lässt " +
+                "sich nicht rückgängig machen.",
+            confirm = "Löschen",
+            onDismiss = { deleting = null },
+            onConfirm = {
+                viewModel.delete(item)
+                deleting = null
             },
         )
     }
@@ -382,7 +402,7 @@ private fun InflationStep(preview: InflationPreview?, banned: Int?) {
                     color = EtaTheme.colors.danger,
                 )
                 EtaText(
-                    text = "Länger als einen Monat in der Sammelliste. Für ein halbes Jahr " +
+                    text = "Länger als ihr Zeitfenster in der Sammelliste. Für ein halbes Jahr " +
                         "gesperrt und bis dahin nicht neu anlegbar.",
                     style = EtaTheme.typography.caption,
                     color = EtaTheme.colors.textSecondary,
@@ -425,6 +445,7 @@ private fun PlanStep(
     viewModel: WeekPlannerViewModel,
     onAdd: () -> Unit,
     onFillIn: (Item, intoWeek: Boolean) -> Unit,
+    onDelete: (Item) -> Unit,
 ) {
     BudgetBox(state.budget)
 
@@ -459,6 +480,7 @@ private fun PlanStep(
             leading = { UnfinishedGoals(state.unfinished, viewModel, onFillIn) },
             // A card without its answers is finished first; the same tap then pulls it.
             onPick = { item -> if (item.isConcretized) viewModel.pullIntoWeek(item) else onFillIn(item, true) },
+            swipe = CardSwipe(label = "Löschen", danger = true, onSwiped = onDelete),
         )
         ItemColumn(
             title = "Diese Woche",
@@ -468,6 +490,10 @@ private fun PlanStep(
             onPick = { item ->
                 if (item.isConcretized) viewModel.returnToCollection(item) else onFillIn(item, false)
             },
+            swipe = CardSwipe(
+                label = "Zurück in die Sammelliste",
+                onSwiped = { item -> viewModel.returnToCollection(item) },
+            ),
         )
     }
 
@@ -599,6 +625,13 @@ private fun BudgetBox(budget: WeekBudget) {
     }
 }
 
+/** A right swipe on the cards of a column: the strip's label, and what it does with the card. */
+private class CardSwipe(
+    val label: String,
+    val danger: Boolean = false,
+    val onSwiped: (Item) -> Unit,
+)
+
 @Composable
 private fun ItemColumn(
     title: String,
@@ -608,6 +641,7 @@ private fun ItemColumn(
     /** Shown above the cards, under the title: what has to be answered first. */
     leading: @Composable () -> Unit = {},
     onPick: (Item) -> Unit,
+    swipe: CardSwipe? = null,
 ) {
     EtaSurface(modifier = modifier, contentPadding = EtaTheme.spacing.md) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
@@ -620,7 +654,21 @@ private fun ItemColumn(
                     color = EtaTheme.colors.textMuted,
                 )
             }
-            items.forEach { item -> ItemCard(item = item, onClick = { onPick(item) }) }
+            items.forEach { item ->
+                key(item.id) {
+                    if (swipe == null) {
+                        ItemCard(item = item, onClick = { onPick(item) })
+                    } else {
+                        SwipeRightToAct(
+                            label = swipe.label,
+                            danger = swipe.danger,
+                            onSwiped = { swipe.onSwiped(item) },
+                        ) {
+                            ItemCard(item = item, onClick = { onPick(item) })
+                        }
+                    }
+                }
+            }
         }
     }
 }

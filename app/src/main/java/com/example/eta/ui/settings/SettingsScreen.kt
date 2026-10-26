@@ -68,6 +68,8 @@ import com.example.eta.alarm.alarmReadiness
 import com.example.eta.data.backup.BACKUP_FILE_NAME
 import com.example.eta.domain.planning.STILL_ACTIVE_MAX_PER_DAY
 import com.example.eta.domain.setup.UserSetup
+import com.example.eta.domain.staging.COLLECTION_DAYS_MAX
+import com.example.eta.domain.staging.COLLECTION_DAYS_MIN
 import com.example.eta.domain.stats.StatSection
 import com.example.eta.domain.stats.showsStat
 import com.example.eta.domain.stats.withStat
@@ -310,6 +312,8 @@ fun SettingsScreen(
                             SettingsPage.STATISTICS -> StatisticsBox(setup, viewModel::setFeature)
                             SettingsPage.INFLATION -> InflationBox(setup, viewModel::update)
                             SettingsPage.CANCELLATION -> CancellationBox(setup, viewModel::update)
+                            SettingsPage.COLLECTION -> CollectionWindowsBox(setup, viewModel::update)
+                            SettingsPage.EXTRAS -> ExtrasDefaultsBox(setup, viewModel::update)
                             else -> Unit
                         }
 
@@ -362,9 +366,11 @@ private enum class SettingsPage(val title: String, val section: SettingsSection)
     FEATURES("Advanced Features", SettingsSection.SETUP),
     FLEXIBILITY("Flexibilität", SettingsSection.SETUP),
     BREAKS("Pausen & Freizeit", SettingsSection.SETUP),
+    EXTRAS("Extras für neue Aufgaben", SettingsSection.SETUP),
     STATISTICS("Statistiken", SettingsSection.SETUP),
     INFLATION("Wertverfall", SettingsSection.SETUP),
     CANCELLATION("Absagen", SettingsSection.SETUP),
+    COLLECTION("Sammelliste", SettingsSection.SETUP),
 
     /** Last, as asked: opened once in a long while, by someone looking for it. */
     DEBUG("Debug", SettingsSection.MORE),
@@ -1020,9 +1026,10 @@ private fun FlexibilityBox(setup: UserSetup, onChange: OnSetupChange) {
                 checked = setup.allowPrioritySkip,
                 onCheckedChange = { on -> onChange { it.copy(allowPrioritySkip = on) } },
                 label = "Prioritäten überspringen",
-                hint = "Im Tagesplaner lässt sich eine Prioritätsstufe von Hand " +
-                    "überspringen. Ausgeschaltet kommt die nächste Stufe erst, wenn die " +
-                    "höhere eingeplant ist oder nichts mehr von ihr in den Tag passt.",
+                hint = "Im Tagesplaner lässt sich eine ganze Prioritätsstufe von Hand " +
+                    "überspringen. Einzelne ToDos lassen sich immer überspringen. Ausgeschaltet " +
+                    "kommt die nächste Stufe erst, wenn die höhere eingeplant ist oder nichts " +
+                    "mehr von ihr in den Tag passt.",
             )
             CheckRow(
                 checked = setup.allowTodoBesideWeek,
@@ -1127,6 +1134,61 @@ private fun DefaultBreakBox(setup: UserSetup, onChange: OnSetupChange) {
                     step = 5.minutes,
                 )
             }
+        }
+    }
+}
+
+/**
+ * "Extras für neue Aufgaben": which extras a card starts with when it is planned
+ * for the first time — see `ExtrasDefaults`.
+ *
+ * Saved with "Sichern" like the other answers. Only switches: an extra switched
+ * on starts with what its checkbox in the card gives when ticked, and every card
+ * can change it. Cards that already exist keep their own.
+ */
+@Composable
+private fun ExtrasDefaultsBox(setup: UserSetup, onChange: OnSetupChange) {
+    EtaSurface(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
+            EtaText(text = "Extras für neue Aufgaben", style = EtaTheme.typography.heading)
+            EtaText(
+                text = "Was unter „Extras“ schon angehakt ist, wenn du eine Aufgabe neu " +
+                    "anlegst oder eine Notiz ausfüllst. In jeder Karte änderbar; schon " +
+                    "geplante Aufgaben behalten ihre Extras. Die Standardpause steht unter " +
+                    "„Pausen & Freizeit“.",
+                style = EtaTheme.typography.caption,
+                color = EtaTheme.colors.textMuted,
+            )
+            CheckRow(
+                checked = setup.extrasEndSound,
+                onCheckedChange = { on -> onChange { it.copy(extrasEndSound = on) } },
+                label = "Ton am Ende",
+                hint = "Meldet sich, wenn die geplante Zeit abgelaufen ist.",
+            )
+            CheckRow(
+                checked = setup.extrasTravelBefore,
+                onCheckedChange = { on -> onChange { it.copy(extrasTravelBefore = on) } },
+                label = "Anfahrtszeit",
+                hint = "Startet mit 15 Minuten vor der Aufgabe.",
+            )
+            CheckRow(
+                checked = setup.extrasReturnAfter,
+                onCheckedChange = { on -> onChange { it.copy(extrasReturnAfter = on) } },
+                label = "Rückweg",
+                hint = "Startet mit 15 Minuten nach der Aufgabe.",
+            )
+            CheckRow(
+                checked = setup.extrasPomodoro,
+                onCheckedChange = { on -> onChange { it.copy(extrasPomodoro = on) } },
+                label = "Pomodoro",
+                hint = "Startet mit 30 Minuten Arbeit und 5 Minuten Pause.",
+            )
+            CheckRow(
+                checked = setup.extrasReminder,
+                onCheckedChange = { on -> onChange { it.copy(extrasReminder = on) } },
+                label = "Erinnerung",
+                hint = "Startet eine Stunde vor Beginn.",
+            )
         }
     }
 }
@@ -1275,6 +1337,67 @@ private fun CancellationBox(setup: UserSetup, onChange: OnSetupChange) {
 
 /** Half a point, the scale the rest of the app counts in. */
 private const val CANCELLATION_STEP = 0.5
+
+/**
+ * How long a ToDo may wait in the Sammelliste before it goes to the Sperrliste,
+ * one window per priority.
+ *
+ * Saved with "Sichern" like the other answers. The windows are read by the
+ * weekly sweep and by the countdowns of the dashboard and the Listen tab, so a
+ * saved change shows from the next time those are looked at.
+ */
+@Composable
+private fun CollectionWindowsBox(setup: UserSetup, onChange: OnSetupChange) {
+    EtaSurface(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
+            EtaText(text = "Sammelliste", style = EtaTheme.typography.heading)
+            EtaText(
+                text = "Wie lange ein ToDo in der Sammelliste bleiben darf, bevor es für ein halbes " +
+                    "Jahr auf die Sperrliste kommt. Die Uhr läuft ab dem Tag, an dem es in die " +
+                    "Sammelliste kam oder freigeschaltet wird.",
+                style = EtaTheme.typography.caption,
+                color = EtaTheme.colors.textMuted,
+            )
+            CollectionDaysRow("Muss zeitnah geschehen", setup.collectionDaysUrgentMust) { days ->
+                onChange { it.copy(collectionDaysUrgentMust = days) }
+            }
+            CollectionDaysRow("Muss geschehen", setup.collectionDaysMust) { days ->
+                onChange { it.copy(collectionDaysMust = days) }
+            }
+            CollectionDaysRow("Soll zeitnah geschehen", setup.collectionDaysUrgentWant) { days ->
+                onChange { it.copy(collectionDaysUrgentWant = days) }
+            }
+            CollectionDaysRow("Soll geschehen", setup.collectionDaysWant) { days ->
+                onChange { it.copy(collectionDaysWant = days) }
+            }
+            CollectionDaysRow(
+                label = "Ohne Priorität",
+                days = setup.collectionDaysNoPriority,
+                hint = "Gilt für Notizen aus dem Schnellerfassen, die noch keine Priorität haben.",
+            ) { days ->
+                onChange { it.copy(collectionDaysNoPriority = days) }
+            }
+        }
+    }
+}
+
+/** One window as a stepper in whole days, kept within [COLLECTION_DAYS_MIN] and [COLLECTION_DAYS_MAX]. */
+@Composable
+private fun CollectionDaysRow(
+    label: String,
+    days: Int,
+    hint: String? = null,
+    onChange: (Int) -> Unit,
+) {
+    EtaField(label = label, hint = hint) {
+        EtaStepper(
+            value = if (days == 1) "1 Tag" else "$days Tage",
+            valueWidth = 96.dp,
+            onDecrement = { onChange((days - 1).coerceAtLeast(COLLECTION_DAYS_MIN)) },
+            onIncrement = { onChange((days + 1).coerceAtMost(COLLECTION_DAYS_MAX)) },
+        )
+    }
+}
 
 /**
  * The charge for hours nothing was planned into: whether there is one, and how

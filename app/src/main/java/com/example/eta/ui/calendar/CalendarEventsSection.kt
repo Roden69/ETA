@@ -29,6 +29,8 @@ import com.example.eta.domain.planning.endMinute
 import com.example.eta.domain.planning.minuteToLocalTime
 import com.example.eta.ui.attributes.AppointmentAttributeFields
 import com.example.eta.ui.attributes.AppointmentAttributes
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaDialog
@@ -214,9 +216,10 @@ private fun EventCard(
 ) {
     // Which decision the form is for; null while the card shows its three buttons.
     var form by remember { mutableStateOf<BlockOrigin?>(null) }
+    val extrasDefaults = LocalExtrasDefaults.current
     var attributes by remember {
         mutableStateOf(
-            AppointmentAttributes(start = event.start, duration = event.duration),
+            AppointmentAttributes(start = event.start, duration = event.duration).withExtrasDefaults(extrasDefaults),
         )
     }
 
@@ -516,8 +519,12 @@ private fun SeriesDialog(
     onAdopt: (AppointmentAttributes) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val extrasDefaults = LocalExtrasDefaults.current
     var attributes by remember {
-        mutableStateOf(AppointmentAttributes(start = offer.event.start, duration = offer.event.duration))
+        mutableStateOf(
+            AppointmentAttributes(start = offer.event.start, duration = offer.event.duration)
+                .withExtrasDefaults(extrasDefaults),
+        )
     }
     EtaDialog(title = "Wiederkehrende Aufgabe", onDismiss = onDismiss) {
         EtaText(

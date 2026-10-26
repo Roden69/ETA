@@ -7,6 +7,12 @@ import androidx.room3.PrimaryKey
 import com.example.eta.domain.model.RecurrenceRule
 import com.example.eta.domain.model.WeekParity
 import com.example.eta.domain.planning.DEFAULT_STILL_ACTIVE_PER_DAY
+import com.example.eta.domain.staging.CollectionWindows
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_MUST
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_NO_PRIORITY
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_URGENT_MUST
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_URGENT_WANT
+import com.example.eta.domain.staging.DEFAULT_COLLECTION_DAYS_WANT
 import com.example.eta.domain.planning.TaskAnnouncement
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -445,9 +451,10 @@ data class UserSetup(
      * to be run on its strictest rules, and loosening one is a decision made in
      * the settings rather than a button on the screen where it tempts.
      *
-     * [allowPrioritySkip] brings "Überspringen" back to the day planner's
-     * priority bar. Without it a tier is only passed when nothing in it fits
-     * the day any more — see `priorityTier`.
+     * [allowPrioritySkip] brings "Stufe überspringen" back to the day planner's
+     * priority bar, which waves a whole tier past. Single ToDos are always
+     * skippable and need no setting. Without this setting a tier is only passed
+     * when nothing in it fits the day any more — see `priorityTier`.
      *
      * [allowTodoBesideWeek] lets a ToDo be made on the spot in the planner
      * while the week list still holds something that could be planned instead.
@@ -486,6 +493,25 @@ data class UserSetup(
      * already on the day keep the break they were placed with.
      */
     val defaultBreakAfter: Duration? = null,
+    /**
+     * The Sammelliste's waiting time per priority, in days — see [CollectionWindows].
+     * Columns added by migration 36→37; an upgraded account keeps 30 everywhere.
+     */
+    val collectionDaysUrgentMust: Int = DEFAULT_COLLECTION_DAYS_URGENT_MUST,
+    val collectionDaysUrgentWant: Int = DEFAULT_COLLECTION_DAYS_URGENT_WANT,
+    val collectionDaysMust: Int = DEFAULT_COLLECTION_DAYS_MUST,
+    val collectionDaysWant: Int = DEFAULT_COLLECTION_DAYS_WANT,
+    val collectionDaysNoPriority: Int = DEFAULT_COLLECTION_DAYS_NO_PRIORITY,
+    /**
+     * Which Extras a newly planned card starts with — see [ExtrasDefaults].
+     * Columns added by migration 37→38 with the values every form used before:
+     * the end sound on, the rest off.
+     */
+    val extrasEndSound: Boolean = true,
+    val extrasTravelBefore: Boolean = false,
+    val extrasReturnAfter: Boolean = false,
+    val extrasPomodoro: Boolean = false,
+    val extrasReminder: Boolean = false,
     val completedAt: Instant,
     val updatedAt: Instant,
 ) {
@@ -496,6 +522,28 @@ data class UserSetup(
     /** What an unplanned hour costs as things stand: nothing while the charge is off. */
     @get:Ignore
     val unplannedRate: Double get() = if (unplannedPenalty) unplannedPenaltyPerHour else 0.0
+
+    /** How long each kind of ToDo may wait in the Sammelliste, as one window. */
+    @get:Ignore
+    val collectionWindows: CollectionWindows
+        get() = CollectionWindows(
+            urgentMustDays = collectionDaysUrgentMust,
+            urgentWantDays = collectionDaysUrgentWant,
+            mustDays = collectionDaysMust,
+            wantDays = collectionDaysWant,
+            noPriorityDays = collectionDaysNoPriority,
+        )
+
+    /** The Extras a newly planned card starts with, as one value. */
+    @get:Ignore
+    val extrasDefaults: ExtrasDefaults
+        get() = ExtrasDefaults(
+            endSound = extrasEndSound,
+            travelBefore = extrasTravelBefore,
+            returnAfter = extrasReturnAfter,
+            pomodoro = extrasPomodoro,
+            reminder = extrasReminder,
+        )
 
     companion object {
         /**

@@ -57,8 +57,8 @@ data class Item(
      *
      * The column is still called `targetDate`, from when it was the day the user
      * was aiming for and the card unlocked a week before it. Since step 36 it is
-     * the unlock day itself — see [availableFrom] — and the one-month clock to
-     * the Sperrliste does not start before it.
+     * the unlock day itself — see [availableFrom] — and the clock to the
+     * Sperrliste (its priority's window) does not start before it.
      */
     val targetDate: LocalDate? = null,
     /** Planning estimate for TODO/RECURRING. The value actually earned comes from the block. */
@@ -197,7 +197,7 @@ data class Item(
      * is done. Cleared when the item is handed back to the Sammelliste.
      */
     val weekStartedOn: LocalDate? = null,
-    /** When this entered the Sammelliste — drives the one-month rule into the Sperrliste. */
+    /** When this entered the Sammelliste — starts the waiting window that ends in the Sperrliste. */
     val enteredCollectionAt: Instant? = null,
     /**
      * The ToDo this one follows (Folgeaufgabe), or null for an ordinary card.
@@ -223,8 +223,8 @@ data class Item(
      * The unlock day an edit may store, given the one it [requested].
      *
      * **Once it stands it can only be brought forward.** A card that has been
-     * finished — [isConcretized] — has said when it is free, and the one-month
-     * clock to the Sperrliste counts from that day; an edit that could push the
+     * finished — [isConcretized] — has said when it is free, and its waiting window
+     * counts from that day; an edit that could push the
      * day back would be a way of resetting that clock at will. So a later day is
      * cut back to the one that stands, and a card that is free at once stays so.
      * Earlier is always allowed, null — "Heute" — included.
@@ -318,7 +318,7 @@ data class Item(
         /**
          * The recurring counterpart of [newQuickTodo]: a name and nothing else.
          *
-         * It waits in the Sammelliste like any other note — same one-month clock,
+         * It waits in the Sammelliste like any other note — same waiting window,
          * same Sperrliste at the end of it — and the evening's concretizing step
          * asks it which days, when and how long. Until then it carries no rule,
          * so the expansion passes over it and it occupies no day.

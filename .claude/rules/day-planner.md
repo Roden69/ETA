@@ -87,6 +87,14 @@ snapping, and where a block can actually go.
   `onEmptyLongPress`, `onBlockResized`, `sleepLabels`) are there because the week
   timetable is drawn by the same `DayTimeline`.
 
+- **The priority bar names all four priorities, always.** Each shows its open count
+  and state (`TierOverview`/`TierState` from `priorityTier`): current, waiting,
+  passed because nothing fits, skipped, or empty. Every card of the revolver can be
+  skipped with "ToDo überspringen" — no setting needed; it is transient in
+  `DayPlannerViewModel.skippedItems` and "Von vorn" restores it. Passing a whole tier
+  stays behind Flexibilität ("Stufe überspringen"). The revolver index is taken
+  modulo the list, since a skipped card shrinks it.
+
 The revolver holds `Stage.WEEK` items, which the weekly planning phase fills.
 `PlannerDay` decides which day is on the screen: the planning phase is `TOMORROW`,
 `TODAY` is the same screen turned on the day already running, reached from the

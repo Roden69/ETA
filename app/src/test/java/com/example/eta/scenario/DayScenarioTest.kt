@@ -48,7 +48,7 @@ class DayScenarioTest {
 
             step("Überspringen ohne Erlaubnis: die Stufe bleibt") {
                 subscribed(vm.uiState) {
-                    vm.skipPriority()
+                    vm.skipPriority(Priority.URGENT_MUST)
                     // Wait for a later settings emission, not the unchanged initial tier.
                     changeSettings { it.copy(allowTodoBesideWeek = true) }
                     val state = awaitState(vm.uiState, "the planner recomputed after the skip") {
@@ -59,12 +59,30 @@ class DayScenarioTest {
                 }
             }
 
+            step("ToDo überspringen ohne Erlaubnis: die Karte fällt aus der Revolver, die nächste Stufe rückt nach") {
+                subscribed(vm.uiState) {
+                    vm.skipItem(itemNamed("Zahnarzt anrufen").id)
+                    val state = awaitState(vm.uiState, "the skipped card gone and the next tier offered") {
+                        it.revolverPriority == Priority.MUST
+                    }
+                    assertEquals(listOf("Steuerunterlagen sortieren"), state.revolver.map { it.name })
+                    assertTrue(state.prioritySkipped)
+                    assertEquals(
+                        "the skipped card is shown as skipped in the bar",
+                        1,
+                        state.priorityOverview.single { it.priority == Priority.URGENT_MUST }.skipped,
+                    )
+                }
+            }
+
             step("Erlaubt in den Einstellungen: Überspringen geht") {
                 changeSettings { it.copy(allowPrioritySkip = true) }
                 subscribed(vm.uiState) {
                     awaitState(vm.uiState, "the skip offered once allowed") { it.canSkipPriority }
+                    // The tier the user sees on offer after "Von vorn" is the top one again;
+                    // the screen passes the tier it shows, not the stale one before the reset.
                     vm.resetPriority()
-                    vm.skipPriority()
+                    vm.skipPriority(Priority.URGENT_MUST)
                     val state = awaitState(vm.uiState, "the next tier offered after the skip") {
                         it.revolverPriority == Priority.MUST
                     }

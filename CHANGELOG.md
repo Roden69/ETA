@@ -6,11 +6,11 @@ Die APKs liegen unter [Releases](https://github.com/Roden69/ETA/releases) oder, 
 
 ## Unveröffentlicht
 
-Sammelpaket zu den Issues #4 bis #51 ([Pull Request #52](https://github.com/Roden69/ETA/pull/52)). Der Issue-Bot (#46) ist bewusst nicht dabei. Dazu kommen die Korrekturen am Planungsablauf (#53, #54, #56) und automatische Ablauftests.
+Sammelpaket zu den Issues #4 bis #51 ([Pull Request #52](https://github.com/Roden69/ETA/pull/52)). Der Issue-Bot (#46) ist bewusst nicht dabei. Dazu kommen die Korrekturen am Planungsablauf (#53, #54, #56), automatische Ablauftests sowie die Issues #55, #57, #58, #60, #61 und #62.
 
 ### Vor dem Update
 
-- Unter *Einstellungen → Deine Daten* **Sichern** drücken. Die Datenbank wird beim ersten Start auf Version 36 migriert (von 33, 34 oder 35). Zurück zu einer älteren App führt danach kein Weg.
+- Unter *Einstellungen → Deine Daten* **Sichern** drücken. Die Datenbank wird beim ersten Start auf Version 38 migriert (von 33 bis 37). Zurück zu einer älteren App führt danach kein Weg.
 - Eine APK aktualisiert nur eine Installation mit demselben Signaturschlüssel. Bei einem Konflikt **nicht deinstallieren** (das löscht die Datenbank), sondern *Eta Fork* daneben installieren.
 
 ### Neu
@@ -21,6 +21,7 @@ Sammelpaket zu den Issues #4 bis #51 ([Pull Request #52](https://github.com/Rode
 - **Abendruhe-Hinweis (#44):** Nach dem Tagesabschluss zeigt Eta einen ruhigen Hinweis, das Handy wegzulegen. Eine eingerichtete Abendroutine steht dabei. Eta sperrt nichts; der Hinweis lässt sich in den Einstellungen abschalten.
 - **Pausenhinweis (#41):** Folgen zwei Aufgaben ohne Lücke aufeinander, weist Eta darauf hin.
 - **Pausen & Freizeit (#56):** Unter *Einstellungen → Pausen & Freizeit* stellst du die tägliche Freizeit und eine Standardpause nach Aufgaben ein, auch nach der Einrichtung. Die Standardpause gilt für ToDos ohne eigene „Pause danach“.
+- **ToDos überspringen (#58, #62):** Die Tagesplanung zeigt oben alle vier Prioritäten in absteigender Reihenfolge, je mit Zahl der offenen Karten und ob sie dran ist, wartet, übersprungen ist oder nicht mehr in den Tag passt. „ToDo überspringen“ unter dem Revolver nimmt die gezeigte Karte für diese Planung heraus, ohne Einstellung; sind alle Karten einer Stufe eingeplant oder übersprungen, kommt die nächste Stufe. „Von vorn“ holt alles zurück. Eine ganze Stufe überspringt weiterhin nur, wer es unter *Einstellungen → Flexibilität* erlaubt.
 
 **Google Kalender**
 - **Stündlicher Abgleich (#15):** Eta aktualisiert den Kalender regelmäßig von selbst.
@@ -34,6 +35,9 @@ Sammelpaket zu den Issues #4 bis #51 ([Pull Request #52](https://github.com/Rode
 - **Zweiter Zeitplatz am Tag (#9):** Auch Achtsamkeit passt zweimal an einen Tag.
 - **Gruppierung (#37):** Aufgaben mit wechselnden Uhrzeiten oder Dauern stehen übersichtlich je Wochentag.
 - **Wochenliste (#49, #54):** Sie zeigt jede Karte der Sammelliste. Eine Karte, die nicht in die Woche darf, nennt den Grund. Eine Karte ohne Kategorie, Priorität oder Dauer fragt beim Ziehen in die Woche nach diesen Angaben; Karten, die schon ohne Angaben in der Wochenliste lagen, erscheinen wieder beim Konkretisieren.
+- **Zeitfenster je Priorität (#60):** Wie lange ein ToDo in der Sammelliste bleiben darf, bevor es auf die Sperrliste kommt, stellst du unter *Einstellungen → Sammelliste* je Priorität ein, dazu ein Fenster für Notizen ohne Priorität. Neu eingerichtet: Muss zeitnah 15, Soll zeitnah 30, Muss 60, Soll 90 und ohne Priorität 30 Tage. Bestehende Installationen behalten nach dem Update 30 Tage für alles, damit nichts überraschend gesperrt wird.
+- **Wischen (#61):** Eine Karte der Sammelliste nach rechts wischen fragt „Löschen?“. Eine Karte der Wochenliste nach rechts wischen legt sie zurück in die Sammelliste, im Reiter Listen und in der Wochenplanung, genau wie „Zurück in die Sammelliste“. Eine offene Aufgabe unter *Heute anstehend* nach rechts wischen sagt sie ab; lange drücken und „Doch einplanen“ nimmt das zurück.
+- **Extras für neue Aufgaben:** Unter *Einstellungen → Extras für neue Aufgaben* legst du fest, welche Extras beim Planen einer neuen Aufgabe schon angehakt sind: Ton am Ende, Anfahrtszeit, Rückweg, Pomodoro und Erinnerung. Das gilt für neue Karten, ausgefüllte Notizen und übernommene Kalendertermine; schon geplante Aufgaben behalten ihre Extras. Nach dem Update ist wie bisher nur „Ton am Ende“ an.
 
 **Woche und Plan**
 - **Einzelne Tage und Nächte bearbeiten (#14, #45):** Ein Wochentag oder eine einzelne Schlafphase lässt sich direkt im Wochenplan ändern.
@@ -69,6 +73,7 @@ Sammelpaket zu den Issues #4 bis #51 ([Pull Request #52](https://github.com/Rode
 - Die Dokumentation erklärt die Einrichtung der Google-Anmeldung für eigene Schlüssel (#5).
 - Schon vor diesem Paket vorhanden und deshalb nur abgehakt: das geführte Tutorial (#10), der Wochenrhythmus gerade oder ungerade (#20), die eigene Akzentfarbe unter *Einstellungen → Design* (#21) und die abschaltbaren erweiterten Optionen unter *Einstellungen → Advanced Features* (#24).
 - Änderungen in den Einstellungen und an wiederkehrenden Aufgaben gelten auch für den heutigen Tag, für alles, was noch nicht begonnen hat. Begonnene, erledigte und von Hand verschobene Blöcke bleiben, ein bestätigter Morgen auch. Der Startalarm folgt dem neuen Block (#54).
+- Die wiederkehrenden Aufgaben im Reiter Listen stehen kompakt: eine Zeile je Uhrzeit und Dauer, die Wochentage zusammengefasst, etwa „Morgenroutine — Mo–Fr · 07:00 · 45 min“ (#55).
 
 ### Behoben
 
@@ -80,6 +85,7 @@ Sammelpaket zu den Issues #4 bis #51 ([Pull Request #52](https://github.com/Rode
 - Zeitblocker aus dem Kalender zählen nicht als „ungeplante Zeit“.
 - „Wochenliste füllen“ zeigte keine ToDos, solange ein Ziel einer früheren Woche offen war (#54, #49).
 - Eine Änderung an Schlaf- oder Weckzeit ging verloren, wenn gleichzeitig die Tagesplanung ihren Plan auffüllte; die Planung läuft jetzt nacheinander (#54).
+- Im Wochenplan der wiederkehrenden Aufgaben war ein Tag mit einer Überschneidung (im gemeldeten Fall der Mittwoch) nur halb so breit gezeichnet. Nur Aufgaben, die sich wirklich überschneiden, teilen sich jetzt die Breite (#57).
 
 ### Noch auf dem Gerät zu prüfen
 
@@ -88,6 +94,7 @@ Diese Punkte sind getestet, aber noch nicht auf echter Hardware oder mit echtem 
 - Stumm- und Vibrationsmodus auf dem Poco (#48, #6).
 - Google-Anmeldung mit eigenem OAuth-Client, stündlicher Abgleich, Zeitblocker und Serien, auch das automatische Serienangebot mit einer echten Vorlesungsreihe (#5, #15 bis #17, #53).
 - Die neuen Knöpfe und Dialoge der Wochenplanung (#54) und die Seite *Pausen & Freizeit* (#56) auf dem Handy.
+- Die Wisch-Gesten (#61), die Prioritätenleiste mit „ToDo überspringen“ (#58, #62), die Seiten *Sammelliste* (#60) und *Extras für neue Aufgaben* und die kompakte Liste der wiederkehrenden Aufgaben (#55, #57) auf dem Handy.
 - Wecker über die Uhr-App (#18), Wind-down (#44) und Nachholen verpasster Abende (#50) im echten Tagesablauf.
 
 ---

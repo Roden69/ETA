@@ -501,6 +501,9 @@ private fun TodayPage(
             },
             onStartChange = viewModel::setStart,
             onUncancel = viewModel::uncancel,
+            // The planner does the calling off, as its own "Absagen" does; without a
+            // planner there is nothing to call off in, so the swipe is not offered.
+            onCancel = plannerViewModel?.let { planner -> { entry: BlockWithItem -> planner.cancel(entry) } },
             onEdit = plannerViewModel?.let { { id: String -> editingId = id } },
         )
 

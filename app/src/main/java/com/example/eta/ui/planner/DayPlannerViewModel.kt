@@ -44,6 +44,7 @@ import com.example.eta.domain.planning.firstFreeStart
 import com.example.eta.domain.planning.fitsSomewhere
 import com.example.eta.domain.planning.minuteToLocalTime
 import com.example.eta.domain.planning.priorityTier
+import com.example.eta.domain.planning.TierOverview
 import com.example.eta.domain.planning.sleepStretches
 import com.example.eta.domain.planning.snapToGrid
 import com.example.eta.domain.planning.startMinute
@@ -119,10 +120,15 @@ data class PlannerUiState(
     val lockedPriorities: Int = 0,
     /** Higher priorities passed by themselves, nothing of them fitting the day. */
     val passedPriorities: Int = 0,
-    /** Whether "Überspringen" is offered — the Flexibilität setting. */
+    /** Whether "Stufe überspringen" is offered — the Flexibilität setting. */
     val canSkipPriority: Boolean = false,
-    /** Whether tiers have been waved past by hand, so there is a way back to offer. */
+    /** Whether anything was skipped by hand, so "Von vorn" has something to restore. */
     val prioritySkipped: Boolean = false,
+    /**
+     * Every priority in descending order with its counts and state — what the
+     * bar names. Empty when the week holds nothing to plan.
+     */
+    val priorityOverview: List<TierOverview> = emptyList(),
     /**
      * Whether a ToDo may be made on the spot by holding an empty stretch.
      *
@@ -343,8 +349,20 @@ class DayPlannerViewModel(
         viewModelScope.launch { scheduleMaintenance.topUpUntil(date) }
     }
 
-    /** How many priority tiers the user has waved past by hand. */
-    private val skippedTiers = MutableStateFlow(0)
+    /**
+     * The priorities the user has waved past as a whole. Only ever filled while
+     * the Flexibilität setting allows it — see [skipPriority].
+     */
+    private val skippedTiers = MutableStateFlow<Set<Priority>>(emptySet())
+
+    /**
+     * The single ToDos skipped by hand in this planning session. Transient on
+     * purpose: nothing is written to the database, so a new planning session
+     * starts with every card back in the revolver.
+     */
+    private val skippedItems = MutableStateFlow<Set<String>>(emptySet())
+
+    private val skips = combine(skippedTiers, skippedItems) { tiers, items -> tiers to items }
 
     /**
      * Whether a Custom Spend may be planned: only with points to spend.
@@ -376,9 +394,9 @@ class DayPlannerViewModel(
         dayState,
         itemRepository.observeStage(Stage.WEEK),
         frame,
-        skippedTiers,
+        skips,
         itemRepository.observeFoldCandidates(),
-    ) { read, weekItems, frame, skipped, foldable ->
+    ) { read, weekItems, frame, (skippedByTier, skippedByItem), foldable ->
         val (allBlocks, dayPlan, subtasks, checked) = read
         val setup = frame.setup
         // Two ways a block leaves the plan, and they look different on screen. A
@@ -410,7 +428,12 @@ class DayPlannerViewModel(
             )
         }
         val canSkip = setup?.allowPrioritySkip == true
-        val tier = priorityTier(candidates, if (canSkip) skipped else 0, fits)
+        val tier = priorityTier(
+            candidates,
+            skippedTiers = if (canSkip) skippedByTier else emptySet(),
+            skippedItems = skippedByItem,
+            fits = fits,
+        )
 
         PlannerUiState(
             date = date,
@@ -421,7 +444,8 @@ class DayPlannerViewModel(
             lockedPriorities = tier.lockedBelow,
             passedPriorities = tier.passedAbove,
             canSkipPriority = canSkip,
-            prioritySkipped = canSkip && skipped > 0,
+            prioritySkipped = skippedByItem.isNotEmpty() || (canSkip && skippedByTier.isNotEmpty()),
+            priorityOverview = tier.overview,
             canCreateTodo = setup?.allowTodoBesideWeek == true || candidates.none(fits),
             sleep = setup?.sleepStretches(date, frame.overrides).orEmpty(),
             setup = setup,
@@ -1112,18 +1136,38 @@ class DayPlannerViewModel(
     }
 
     /**
-     * Waves the offered priority past to reach the one below.
+     * Waves [priority] — the tier the user saw on offer — past as a whole, to reach
+     * the one below.
      *
-     * Only counted while the Flexibilität setting allows it — see `uiState`. A
-     * tier that cannot be placed needs no waving: it is passed by itself.
+     * The screen names the tier rather than this reading it from [uiState]: right
+     * after "Von vorn" the state still shows the tier from before the reset, and a
+     * skip read from it would wave the wrong tier past. Only taken while the
+     * Flexibilität setting allows it, so a stale call cannot store a skip the user
+     * cannot see. Waving the last tier past changes nothing: the last tier holds.
+     * A tier that cannot be placed needs no waving: it is passed by itself.
      */
-    fun skipPriority() {
-        skippedTiers.update { it + 1 }
+    fun skipPriority(priority: Priority) {
+        if (!uiState.value.canSkipPriority) return
+        skippedTiers.update { it + priority }
     }
 
-    /** Back to offering the most important thing again. */
+    /**
+     * "ToDo überspringen": takes one card out of the revolver for this planning
+     * session. The rest of its tier stays on offer, and when the tier is out of
+     * open cards the next one opens by itself. Always available, not behind the
+     * Flexibilität setting.
+     */
+    fun skipItem(id: String) {
+        skippedItems.update { it + id }
+    }
+
+    /**
+     * Back to offering the most important thing again: every skipped card and
+     * every waved-past tier comes back.
+     */
     fun resetPriority() {
-        skippedTiers.value = 0
+        skippedTiers.value = emptySet()
+        skippedItems.value = emptySet()
     }
 
     fun dismissFeedback() {

@@ -32,12 +32,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.domain.model.Item
-import com.example.eta.domain.model.Priority
+import com.example.eta.domain.planning.TierOverview
+import com.example.eta.domain.planning.TierState
 import com.example.eta.domain.planning.BreakFindings
 import com.example.eta.domain.planning.MINUTES_PER_DAY
 import com.example.eta.domain.planning.PlannerWarning
@@ -61,6 +63,7 @@ import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatLong
 import com.example.eta.ui.format.formatShort
+import com.example.eta.ui.format.formatShortLabel
 import com.example.eta.ui.format.formatSignedPoints
 import com.example.eta.ui.subtasks.foldCandidatesExcept
 import com.example.eta.ui.theme.EtaTheme
@@ -235,15 +238,19 @@ fun DayPlannerScreen(
                 )
 
                 val revolverOut = !state.isConfirmed && !revolverFolded
+                // A skipped card leaves the list, so the index is taken modulo what is
+                // there now rather than trusted from the last turn of the revolver.
+                val centreIndex = revolverIndex.mod(state.revolver.size.coerceAtLeast(1))
+                val centre = state.revolver.getOrNull(centreIndex)
 
-                if (revolverOut) {
+                if (revolverOut && state.priorityOverview.isNotEmpty()) {
                     PriorityBar(
-                        priority = state.revolverPriority,
+                        overview = state.priorityOverview,
                         lockedBelow = state.lockedPriorities,
                         passedAbove = state.passedPriorities,
                         canSkip = state.canSkipPriority,
                         skipped = state.prioritySkipped,
-                        onSkip = viewModel::skipPriority,
+                        onSkipTier = { state.revolverPriority?.let(viewModel::skipPriority) },
                         onReset = viewModel::resetPriority,
                     )
                 }
@@ -251,7 +258,9 @@ fun DayPlannerScreen(
                 // The empty revolver is where the missing week list is actually
                 // felt, so the way to fill it belongs here rather than only on a
                 // screen behind a swipe.
-                if (revolverOut && state.revolver.isEmpty()) {
+                // Not while the week has cards that are only skipped: the bar says so
+                // and offers "Von vorn", and a second fill button would mislead.
+                if (revolverOut && state.priorityOverview.isEmpty()) {
                     EtaButton(
                         text = "Wochenliste füllen",
                         style = EtaButtonStyle.Secondary,
@@ -266,9 +275,13 @@ fun DayPlannerScreen(
                             revolverBottom = it.positionInRoot().y + it.size.height
                         },
                         entries = entries,
-                        index = revolverIndex,
+                        index = centreIndex,
                         onIndexChange = { revolverIndex = it },
-                        emptyHint = "Keine ToDos für diese Woche.",
+                        emptyHint = if (state.priorityOverview.isEmpty()) {
+                            "Keine ToDos für diese Woche."
+                        } else {
+                            "Alle ToDos dieser Woche sind übersprungen."
+                        },
                         onDragStart = { entry, position ->
                             state.revolver.firstOrNull { it.id == entry.id }?.let {
                                 drag = RevolverDrag(entry, it, position)
@@ -287,6 +300,14 @@ fun DayPlannerScreen(
                             if (dropped != null && minute != null) viewModel.place(dropped.item, minute)
                         },
                     )
+                    if (centre != null) {
+                        EtaButton(
+                            text = "ToDo überspringen",
+                            style = EtaButtonStyle.Secondary,
+                            onClick = { viewModel.skipItem(centre.id) },
+                            modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
+                        )
+                    }
                 }
 
                 if (!state.isConfirmed) {
@@ -817,74 +838,115 @@ private fun DraftFooter(onCancel: () -> Unit, onConfirm: () -> Unit) {
 }
 
 /**
- * Which priority the revolver is currently offering, and the way past it.
- *
- * The way past is a setting now ([canSkip], under Flexibilität): the point of
- * the rule is that the important things come first, and a button beside it that
- * waves them through made the rule a suggestion. A tier of which nothing fits
- * the day any more is passed by itself, and the bar says so.
+ * Every priority in order, with how many of its cards are still open and where
+ * it stands, so the user sees all four categories rather than only the one on
+ * offer. Waving a whole tier past is a setting ([canSkip], under Flexibilität);
+ * skipping a single card is always there, under the revolver.
  */
 @Composable
 private fun PriorityBar(
-    priority: Priority?,
+    overview: List<TierOverview>,
     lockedBelow: Int,
     passedAbove: Int,
     canSkip: Boolean,
     skipped: Boolean,
-    onSkip: () -> Unit,
+    onSkipTier: () -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (priority == null) return
+    val offered = overview.any { it.state == TierState.CURRENT }
+    val showSkipTier = canSkip && lockedBelow > 0
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs),
     ) {
-        Column(Modifier.weight(1f)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
+            overview.forEach { tier -> TierCell(tier, Modifier.weight(1f)) }
+        }
+        EtaText(
+            text = when {
+                !offered -> "Alle ToDos der Woche sind übersprungen. »Von vorn« holt sie zurück."
+                lockedBelow == 0 -> "Letzte Stufe."
+                lockedBelow == 1 -> "Eine weitere Stufe wartet."
+                else -> "$lockedBelow weitere Stufen warten."
+            },
+            style = EtaTheme.typography.caption,
+            color = EtaTheme.colors.textMuted,
+        )
+        if (passedAbove > 0) {
             EtaText(
-                text = priority.formatLong(),
-                style = EtaTheme.typography.label,
-                color = EtaTheme.colors.accent,
-            )
-            EtaText(
-                text = when (lockedBelow) {
-                    0 -> "Letzte Stufe."
-                    1 -> "Eine weitere Stufe wartet."
-                    else -> "$lockedBelow weitere Stufen warten."
+                text = if (passedAbove == 1) {
+                    "Eine höhere Stufe passt nicht mehr in den Tag."
+                } else {
+                    "$passedAbove höhere Stufen passen nicht mehr in den Tag."
                 },
                 style = EtaTheme.typography.caption,
-                color = EtaTheme.colors.textMuted,
+                color = EtaTheme.colors.warning,
             )
-            if (passedAbove > 0) {
-                EtaText(
-                    text = if (passedAbove == 1) {
-                        "Eine höhere Stufe passt nicht mehr in den Tag."
-                    } else {
-                        "$passedAbove höhere Stufen passen nicht mehr in den Tag."
-                    },
-                    style = EtaTheme.typography.caption,
-                    color = EtaTheme.colors.warning,
-                )
+        }
+        if (showSkipTier || skipped) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
+                if (showSkipTier) {
+                    EtaButton(
+                        text = "Stufe überspringen",
+                        style = EtaButtonStyle.Secondary,
+                        onClick = onSkipTier,
+                    )
+                }
+                if (skipped) {
+                    EtaButton(
+                        text = "Von vorn",
+                        style = EtaButtonStyle.Secondary,
+                        onClick = onReset,
+                    )
+                }
             }
         }
-        if (canSkip && lockedBelow > 0) {
-            EtaButton(
-                text = "Überspringen",
-                style = EtaButtonStyle.Secondary,
-                onClick = onSkip,
-            )
-        } else if (skipped) {
-            EtaButton(
-                text = "Von vorn",
-                style = EtaButtonStyle.Secondary,
-                onClick = onReset,
-            )
-        }
     }
+}
+
+/** One priority in the bar: its name, how many cards are open, and where it stands. */
+@Composable
+private fun TierCell(tier: TierOverview, modifier: Modifier) {
+    val offered = tier.state == TierState.CURRENT
+    Column(modifier = modifier) {
+        EtaText(
+            text = tier.priority?.formatShortLabel() ?: "Ohne Stufe",
+            style = EtaTheme.typography.caption,
+            color = if (offered) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        EtaText(
+            text = "${tier.open} offen",
+            style = EtaTheme.typography.caption,
+            color = EtaTheme.colors.textMuted,
+            maxLines = 1,
+        )
+        EtaText(
+            text = stateLabel(tier),
+            style = EtaTheme.typography.caption,
+            color = when (tier.state) {
+                TierState.CURRENT -> EtaTheme.colors.accent
+                TierState.PASSED_NO_FIT -> EtaTheme.colors.warning
+                else -> EtaTheme.colors.textMuted
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun stateLabel(tier: TierOverview): String = when (tier.state) {
+    TierState.CURRENT -> "jetzt dran"
+    TierState.LOCKED -> "wartet"
+    TierState.PASSED_NO_FIT -> "passt nicht"
+    TierState.SKIPPED_TIER -> "übersprungen"
+    TierState.SKIPPED_ITEMS -> "${tier.skipped} übersprungen"
+    TierState.EMPTY -> "leer"
 }
 
 @Composable

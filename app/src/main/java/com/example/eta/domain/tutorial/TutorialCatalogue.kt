@@ -100,7 +100,7 @@ val LIST_STEPS: List<TutorialStep> = listOf(
         TutorialStage.LISTS,
         "Sammelliste",
         "Alles, was du notiert und noch nicht verplant hast — auch Quick-Adds, die " +
-            "noch auf ihre Angaben warten. Was hier länger als einen Monat liegt, " +
+            "noch auf ihre Angaben warten. Was hier länger liegt, als sein Zeitfenster erlaubt, " +
             "wandert auf die Sperrliste; das Dashboard warnt rechtzeitig.",
         spot = TutorialSpot.LIST_COLLECTION,
     ),
@@ -122,8 +122,8 @@ val LIST_STEPS: List<TutorialStep> = listOf(
         "Gedrückt halten: Einträge",
         "Dein ToDo steht jetzt in der Sammelliste. Einen Eintrag antippen oder " +
             "gedrückt halten öffnet sein Fenster: »Bearbeiten« ändert die Angaben, " +
-            "»Erledigt« hakt ihn sofort ab, und der Papierkorb oben rechts löscht " +
-            "ihn. Beides fragt vorher nach.",
+            "»Erledigt« hakt ihn sofort ab, der Papierkorb oben rechts oder ein Wisch nach " +
+            "rechts löscht ihn. Beides fragt vorher nach.",
         spot = TutorialSpot.LIST_COLLECTION,
     ),
     text(
@@ -132,7 +132,8 @@ val LIST_STEPS: List<TutorialStep> = listOf(
         "Was du dir für diese Woche vorgenommen hast und noch keinem Tag zugeordnet " +
             "ist. Gefüllt wird sie in der Wochenplanung; aus ihr bedient sich der " +
             "Tagesplaner. Überschrift gedrückt halten legt ein ToDo direkt für diese " +
-            "Woche an; Einträge lassen sich wie in der Sammelliste bearbeiten und löschen.",
+            "Woche an; Einträge lassen sich wie in der Sammelliste bearbeiten und löschen. " +
+            "Ein Wisch nach rechts legt einen Eintrag zurück in die Sammelliste.",
         spot = TutorialSpot.LIST_WEEK,
     ),
     text(
@@ -179,9 +180,9 @@ val LIST_STEPS: List<TutorialStep> = listOf(
     text(
         TutorialStage.LISTS,
         "Sperrliste",
-        "Was einen Monat ungeplant in der Sammelliste lag, ist hier ein halbes Jahr " +
+        "Was zu lange ungeplant in der Sammelliste lag, ist hier ein halbes Jahr " +
             "gesperrt und lässt sich so lange nicht neu anlegen. Das soll dich nicht " +
-            "bestrafen, sondern ehrlich machen: Was du einen Monat nicht anfasst, " +
+            "bestrafen, sondern ehrlich machen: Was du so lange nicht anfasst, " +
             "willst du gerade nicht wirklich. Das waren die Listen!",
         spot = TutorialSpot.LIST_LOCKED,
     ),

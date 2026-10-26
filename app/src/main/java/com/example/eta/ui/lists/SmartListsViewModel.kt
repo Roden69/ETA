@@ -33,6 +33,7 @@ import com.example.eta.domain.recurrence.RecurringGroup
 import com.example.eta.domain.recurrence.groupRecurring
 import com.example.eta.domain.setup.UserSetup
 import com.example.eta.domain.staging.daysUntilBan
+import com.example.eta.domain.staging.CollectionWindows
 import com.example.eta.domain.chain.isOfferedFollowUp
 import com.example.eta.domain.chain.isWaitingFollowUp
 import com.example.eta.ui.attributes.RecurringAttributes
@@ -148,13 +149,17 @@ class SmartListsViewModel(
         itemRepository.observeStage(Stage.COLLECTION),
         itemRepository.observeStage(Stage.WEEK),
         itemRepository.observeFollowUpPredecessorNames(),
-    ) { locked, collection, week, predecessors ->
+        setupRepository.observe(),
+    ) { locked, collection, week, predecessors, setup ->
+        // Each card counts down its own priority's window, so the stored windows are
+        // needed here as well as in the sweep.
+        val windows = setup?.collectionWindows ?: CollectionWindows.DEFAULT
         Triple(
             locked.map { LockedEntry(it, it.lockedUntil?.toLocalDateTime(timeZone)?.date) },
             collection.map {
                 CollectionEntry(
                     item = it,
-                    daysLeft = it.daysUntilBan(clock.now(), timeZone),
+                    daysLeft = it.daysUntilBan(clock.now(), timeZone, windows),
                     predecessorName = it.followUpOfId?.let(predecessors::get),
                 )
             },
@@ -570,6 +575,15 @@ class SmartListsViewModel(
      */
     fun delete(item: Item) {
         viewModelScope.launch { itemRepository.delete(item) }
+    }
+
+    /**
+     * Hands a Wochenliste card back to the Sammelliste: the same call the weekly
+     * planning's "Zurück in die Sammelliste" makes, so the Sperrliste clock behaves
+     * exactly as it does there (see [ItemRepository.moveTo]).
+     */
+    fun returnToCollection(item: Item) {
+        viewModelScope.launch { itemRepository.moveTo(item, Stage.COLLECTION) }
     }
 
     private data class DayLists(

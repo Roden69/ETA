@@ -314,52 +314,55 @@ fun reassignRows(
 }
 
 /**
- * One weekday of one variant of a standing task: the hour and the length that
- * weekday really has. Never a merge of several variants.
+ * One line of the standing schedule: a [group] and the weekdays it falls on, all
+ * at the one hour and length the group has. "Mo, Mi, Fr · 08:15 · 1:30 h" is one
+ * variant; a weekday with another hour is a variant of its own.
  */
-data class RecurringWeekdayRow(
-    val weekday: DayOfWeek,
+data class RecurringVariant(
+    val group: RecurringGroup,
     val startTime: LocalTime,
     val duration: Duration?,
-    val group: RecurringGroup,
+    val weekdays: Set<DayOfWeek>,
 )
 
 /** Every variant of one standing task (one name), as the list shows it. */
 data class RecurringTask(
     val name: String,
-    /** Week order first, then the hour: Mo 14:00, Mo 17:00, Mi 13:00, … */
-    val rows: List<RecurringWeekdayRow>,
+    /** First weekday, then the hour: Mo 08:15, Mo 17:00, Mi 13:00, … */
+    val variants: List<RecurringVariant>,
 )
 
 /**
  * The standing schedule as the Listen tab shows it: one [RecurringTask] per name,
- * with one row per weekday and variant.
+ * with one line per variant.
  *
- * Why rows per weekday rather than one line per variant with aligned lists
- * ("Mo, Mi, Fr · 14:00, 17:00, 13:00 · 1:00, 0:30, 0:15"): an aligned list only
- * reads correctly while three columns keep their order, and it does not say which
- * hour belongs to which day once a weekday is added or dropped. A row carries its
- * own day, hour and length, so nothing has to be matched up by position.
+ * A variant is a [RecurringGroup], and [groupRecurring] already merges the weekdays
+ * that agree on hour, length, rhythm and the rest into one group. So a line never
+ * folds different hours or lengths into one value.
  *
- * Order: tasks by their earliest hour, then name. Rows: Monday to Sunday, and
- * within one day by hour. Variants with different hours or lengths are never
- * folded into one value.
+ * Why lines per variant and not one aligned list per task ("Mo, Mi, Fr · 14:00,
+ * 17:00, 13:00 · 1:00, 0:30, 0:15"): an aligned list only reads correctly while its
+ * columns keep their order, and it does not say which hour belongs to which day once
+ * a weekday is added or dropped. A line carries its own days, hour and length, so
+ * nothing has to be matched up by position.
+ *
+ * Order: tasks by their earliest hour, then name. Variants by their first weekday,
+ * then by hour.
  */
 fun recurringTasks(groups: List<RecurringGroup>): List<RecurringTask> {
     val tasks = groups
         .groupBy { it.representative.name }
-        .map { (name, variants) ->
-            val rows = variants
-                .flatMap { group ->
-                    val item = group.representative
-                    val start = item.startTime ?: return@flatMap emptyList()
-                    group.weekdays.map { day ->
-                        RecurringWeekdayRow(day, start, item.estimatedDuration, group)
-                    }
-                }
-                .sortedWith(compareBy({ WEEK.indexOf(it.weekday) }, { it.startTime }))
-            RecurringTask(name, rows)
+        .mapNotNull { (name, members) ->
+            val variants = members
+                .mapNotNull { it.toVariant() }
+                .sortedWith(compareBy({ variant -> WEEK.indexOfFirst { it in variant.weekdays } }, { it.startTime }))
+            variants.takeIf { it.isNotEmpty() }?.let { RecurringTask(name, it) }
         }
-        .filter { it.rows.isNotEmpty() }
-    return tasks.sortedWith(compareBy({ task -> task.rows.minOf { it.startTime } }, { it.name }))
+    return tasks.sortedWith(compareBy({ task -> task.variants.minOf { it.startTime } }, { it.name }))
+}
+
+private fun RecurringGroup.toVariant(): RecurringVariant? {
+    val start = representative.startTime ?: return null
+    if (weekdays.isEmpty()) return null
+    return RecurringVariant(this, start, representative.estimatedDuration, weekdays)
 }

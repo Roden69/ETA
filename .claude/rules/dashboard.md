@@ -23,10 +23,14 @@ Quick-Add stays name-only by design.
 one tier at a time, highest first, and `Priority`'s declaration order is the ranking.
 The trap it had to answer: a tier that *cannot* be placed — nothing left in the day
 fits it — would hold the revolver shut and hide everything below. Since step 39 such
-a tier is **passed by itself** (`fits`), and `skipped`, the wave-past by hand, exists
-only for someone who switched it on under Flexibilität — see *Step 39*. Items without
-a priority sort last, which is what a Quick-Add is until someone says how much it
-matters.
+a tier is **passed by itself** (`fits`). Two skips sit beside that. A single ToDo is
+skipped with "ToDo überspringen" (`skippedItems`, always available, transient, reset
+by "Von vorn"); a tier is waved past as a whole with "Stufe überspringen"
+(`skippedTiers`), which exists only for someone who switched it on under
+Flexibilität. A tier whose cards are all skipped no longer holds the gate. The bar
+names all four priorities in order with their open counts and state (`TierOverview`).
+Items without a priority sort last, which is what a Quick-Add is until someone says
+how much it matters.
 
 **The "now" box** reads `nowAndNext`, which only considers **open** blocks: a task
 whose hour has not run out but which is already ticked off is done, and saying "you
@@ -57,7 +61,7 @@ for that day, oldest first; see *Making up a missed evening* in `streak-reevalua
 It is not composed in the tutorial's sandbox.
 
 - **"Kritisch" means about to be banned onto the Sperrliste**, not about to miss a
-  deadline. `Konzept.md` attaches that sentence to the one-month rule with an arrow,
+  deadline. `Konzept.md` attaches that sentence to the waiting-window rule with an arrow,
   and box 3 already covers deadlines — reading it as deadlines would make the two
   boxes redundant. See `isCriticalInCollection`.
 - **`PhaseBox` insists only once the phase is owed.** `DailyPhaseStatus.owedFrom` is
@@ -100,6 +104,11 @@ It is not composed in the tutorial's sandbox.
   given to something else: sliding is what a *drop* does, where the user is choosing
   a time and the plan may help, while un-cancelling is a claim about a slot that was
   already yours, and if it is gone the honest answer is to say so.
+- **A swipe to the right cancels an open row** (issue #61), with no question asked. It
+  is the planner's plain "Absagen" (`DayPlannerViewModel.cancel`, not held down), so
+  the row is marked cancelled and "Doch einplanen" undoes it as before. Only "Heute
+  anstehend" carries the swipe, because the planner is for today; "Morgen anstehend"
+  has no gesture. A cancelled row and a left swipe do nothing.
 - **The Überschneidung box** reports overlapping blocks — all of them, whatever
   caused them, because "two things at the same time" is one problem to the person
   having it. **Today, and tomorrow only once its plan is confirmed**: before that

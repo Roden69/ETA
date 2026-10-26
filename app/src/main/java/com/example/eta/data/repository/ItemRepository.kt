@@ -17,16 +17,22 @@ import com.example.eta.domain.model.normalizeName
 import com.example.eta.domain.planning.weekStageOf
 import com.example.eta.domain.recurrence.Rhythm
 import com.example.eta.domain.recurrence.rulesWithTimes
+import com.example.eta.domain.staging.CollectionCountdown
+import com.example.eta.domain.staging.CollectionWindows
 import com.example.eta.domain.staging.collectionTimeoutThreshold
 import com.example.eta.domain.staging.criticalThreshold
+import com.example.eta.domain.staging.daysUntilBan
 import com.example.eta.domain.staging.isCriticalInCollection
 import com.example.eta.domain.staging.isStaleInCollection
 import com.example.eta.domain.staging.lockedForSperrliste
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -51,6 +57,11 @@ class ItemRepository(
      * was not passed, since a card with no subtasks is a group with an empty list.
      */
     private val subtaskRepository: SubtaskRepository,
+    /**
+     * The Sammelliste's waiting time per priority, from the stored setup. A flow,
+     * so a change in the settings reaches the dashboard and the Listen tab at once.
+     */
+    private val collectionWindows: Flow<CollectionWindows>,
     private val clock: Clock = Clock.System,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
@@ -64,12 +75,18 @@ class ItemRepository(
      * The SQL window is widened slightly and narrowed exactly in Kotlin, so the
      * calendar-aware rule stays in one place.
      */
-    fun observeCriticalCollectionItems(): Flow<List<Item>> {
-        val now = clock.now()
-        return itemDao
-            .observeCollectionEnteredBefore(criticalThreshold(now, timeZone))
-            .map { items -> items.filter { it.isCriticalInCollection(clock.now(), timeZone) } }
-    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeCriticalCollectionItems(): Flow<List<CollectionCountdown>> =
+        collectionWindows.flatMapLatest { windows ->
+            itemDao
+                .observeCollectionEnteredBefore(criticalThreshold(clock.now(), timeZone, windows))
+                .map { items ->
+                    val now = clock.now()
+                    items
+                        .filter { it.isCriticalInCollection(now, timeZone, windows) }
+                        .map { CollectionCountdown(it, checkNotNull(it.daysUntilBan(now, timeZone, windows))) }
+                }
+        }
 
     fun observeRecurringDefinitions(): Flow<List<Item>> = itemDao.observeRecurringDefinitions()
 
@@ -257,7 +274,7 @@ class ItemRepository(
      * point at it, and the rest are copies with fresh ids.
      *
      * It leaves the Sammelliste for `Stage.DAY`, where recurring definitions
-     * live, and `enteredCollectionAt` is cleared with it: the one-month clock
+     * live, and `enteredCollectionAt` is cleared with it: the waiting window
      * measures hoarding, and this is no longer being hoarded.
      */
     suspend fun concretizeRecurring(
@@ -393,9 +410,10 @@ class ItemRepository(
      */
     suspend fun sweepStaleCollectionItems(): Int {
         val now = clock.now()
+        val windows = collectionWindows.first()
         val stale = itemDao
-            .findStaleCollectionItems(collectionTimeoutThreshold(now, timeZone))
-            .filter { it.isStaleInCollection(now, timeZone) }
+            .findStaleCollectionItems(collectionTimeoutThreshold(now, timeZone, windows))
+            .filter { it.isStaleInCollection(now, timeZone, windows) }
         if (stale.isEmpty()) return 0
         itemDao.upsertAll(stale.map { it.lockedForSperrliste(now, timeZone) })
         return stale.size

@@ -21,6 +21,8 @@ Es ist nur ein Ausschnitt gezeigt, es soll von 0 bis 0 gescrollt werden können.
 
 Es soll oben ein "Revolver-Menü" geben, in dem alle ToDos der zugehörigen Woche enthalten sind. Die Kreise links und rechts sollen also ebenfalls toDos sein. Die ToDo-Blasen aus dem Revolver Menü sollen dann per drag and drop in den Tag gezogen werden. Events, die durch wiederkehrende Tasks in den Tag gesetzt wurden, sollen eckige kanten haben. Events, die durch toDo-Drag and drop in den Tag gezogen wurden, sollen runde kanten haben.
 
+Einzelne ToDos im Revolver lassen sich jederzeit mit "ToDo überspringen" für diese Planung aus dem Revolver nehmen; die übrigen ToDos derselben Priorität bleiben in der Reihenfolge, und erst wenn eine Prioritätsstufe ohne offene ToDos ist, rückt die nächste nach.
+
 Sollte für den Tag aus dem verbundenen Google-Kalender ein ganztägiges Event angesetzt sein, dann soll hier gefragt werden, ob das event tatsächlich ganztäglich ist, oder ob man start und Endzeiten zufügen möchte, um wiederkehrende Events wie Morgenroutinen nicht zu überspringen.
 Generell sollen aus dem Google-Kalender importierte Events anders hervorgehoben werden (nicht im Draft enthalten)
 

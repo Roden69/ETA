@@ -48,6 +48,8 @@ import com.example.eta.domain.setup.nightEndingOn
 import com.example.eta.ui.planner.NightEditDialog
 import com.example.eta.domain.setup.WEEK
 import com.example.eta.domain.setup.isOwnedBySettings
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.attributes.RecurringAttributes
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaButtonStyle
@@ -494,7 +496,7 @@ fun WeekTabScreen(
                 weekdays = setOf(onDay),
                 startTime = minuteToLocalTime(box.startMinute),
                 duration = box.duration,
-            ),
+            ).withExtrasDefaults(LocalExtrasDefaults.current),
             onDismiss = { creating = null },
             onCreate = { name, note, attributes ->
                 viewModel.create(name, note, attributes)

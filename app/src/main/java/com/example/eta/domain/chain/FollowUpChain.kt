@@ -10,7 +10,7 @@ fun Item.waitingFor(predecessorId: String, now: Instant): Item =
 
 /**
  * A follow-up that still waits for its predecessor: it has no [Item.enteredCollectionAt],
- * so it is not plannable and its one-month clock has not started.
+ * so it is not plannable and its waiting window has not started.
  */
 fun Item.isWaitingFollowUp(): Boolean =
     followUpOfId != null && stage == Stage.COLLECTION && enteredCollectionAt == null
@@ -37,7 +37,7 @@ fun followUpEnteredAt(predecessorFinished: Boolean, now: Instant): Instant? =
  * ([predecessorFinished] true) or ticked back (false). Returns only the rows that
  * change; follow-ups of any other predecessor in [followUps] are ignored.
  *
- * - Checked off: every waiting follow-up is released, and its one-month clock starts
+ * - Checked off: every waiting follow-up is released, and its Sperrliste clock starts
  *   [now]. Nothing else moves, so the chain goes one step at a time.
  * - Ticked back: an offered follow-up that has not been taken into a week or a day
  *   is waiting again, with its clock stopped. One already taken on stays where it
