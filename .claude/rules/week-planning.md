@@ -99,6 +99,12 @@ explicit choice, never a silent carry-over; `takeUnfinishedIntoWeek`), and **"Zu
 in die Sammelliste"** is `returnToCollection`. The column opens as soon as none is left,
 because `observeUnfinishedWeekGoals` is a flow. The Listen tab's notices point here.
 
+**Swipes in the planning step (issue #61).** A card in "Diese Woche" swiped to the right
+goes back to the Sammelliste through `returnToCollection`, the same call as its tap. A
+card in the Sammelliste column swiped to the right asks "Löschen?" and then calls
+`WeekPlannerViewModel.delete`. Both rows use `SwipeRightToAct`, which springs back when
+nothing is confirmed.
+
 **Nothing leaves the Sammelliste column without a reason.** `weekPool`
 (`domain/planning/WeekPool.kt`) splits the ToDos into pullable and held, and each held
 card carries its `PullBlock`: a follow-up still waiting for its predecessor, an unlock

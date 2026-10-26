@@ -55,6 +55,7 @@ import com.example.eta.ui.components.EtaDialog
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.components.SwipeRightToAct
 import com.example.eta.ui.components.rememberFold
 import com.example.eta.ui.components.QuantityText
 import com.example.eta.ui.format.formatClock
@@ -187,8 +188,18 @@ fun SmartListsScreen(
                     }
                 }
                 state.collection.forEach { entry ->
-                    CollectionLine(entry) { detail ->
-                        opened = OpenedRow(entry.item, detail, editable = true)
+                    // Swiping asks the same 'Löschen?' question the popup's wastebasket does:
+                    // a stray swipe must not take a card out without it.
+                    key(entry.item.id) {
+                        SwipeRightToAct(
+                            label = "Löschen",
+                            danger = true,
+                            onSwiped = { confirming = PendingAction.Delete(entry.item) },
+                        ) {
+                            CollectionLine(entry) { detail ->
+                                opened = OpenedRow(entry.item, detail, editable = true)
+                            }
+                        }
                     }
                 }
             }
@@ -204,11 +215,18 @@ fun SmartListsScreen(
             ) {
                 state.week.forEach { item ->
                     val detail = item.estimatedDuration?.formatShort().orEmpty()
-                    ItemLine(
-                        item = item,
-                        detail = detail,
-                        onOpen = { opened = OpenedRow(item, detail, editable = true) },
-                    )
+                    key(item.id) {
+                        SwipeRightToAct(
+                            label = "Zurück in die Sammelliste",
+                            onSwiped = { viewModel.returnToCollection(item) },
+                        ) {
+                            ItemLine(
+                                item = item,
+                                detail = detail,
+                                onOpen = { opened = OpenedRow(item, detail, editable = true) },
+                            )
+                        }
+                    }
                 }
                 EtaButton(
                     text = "Wochenliste füllen",

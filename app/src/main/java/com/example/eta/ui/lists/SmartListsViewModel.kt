@@ -577,6 +577,15 @@ class SmartListsViewModel(
         viewModelScope.launch { itemRepository.delete(item) }
     }
 
+    /**
+     * Hands a Wochenliste card back to the Sammelliste: the same call the weekly
+     * planning's "Zurück in die Sammelliste" makes, so the Sperrliste clock behaves
+     * exactly as it does there (see [ItemRepository.moveTo]).
+     */
+    fun returnToCollection(item: Item) {
+        viewModelScope.launch { itemRepository.moveTo(item, Stage.COLLECTION) }
+    }
+
     private data class DayLists(
         val todayBlocks: List<BlockWithItem>,
         val tomorrowBlocks: List<BlockWithItem>,
