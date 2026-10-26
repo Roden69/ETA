@@ -174,7 +174,7 @@ class DayPlanDriver internal constructor(
             repeat(Priority.entries.size) {
                 val before = vm.uiState.value
                 if (before.revolver.any { it.id == item.id }) return@repeat
-                vm.skipPriority()
+                before.revolverPriority?.let { vm.skipPriority(it) }
                 scenario.awaitState(vm.uiState, "next priority selected") {
                     it.revolverPriority != before.revolverPriority
                 }

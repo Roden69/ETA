@@ -1136,18 +1136,19 @@ class DayPlannerViewModel(
     }
 
     /**
-     * Waves the priority on offer past as a whole, to reach the one below.
+     * Waves [priority] — the tier the user saw on offer — past as a whole, to reach
+     * the one below.
      *
-     * Only taken while the Flexibilität setting allows it, and only while there is
-     * a tier below to reach — the screen hides the button otherwise, this guard
-     * keeps a stale call from storing a skip the user cannot see. A tier that
-     * cannot be placed needs no waving: it is passed by itself.
+     * The screen names the tier rather than this reading it from [uiState]: right
+     * after "Von vorn" the state still shows the tier from before the reset, and a
+     * skip read from it would wave the wrong tier past. Only taken while the
+     * Flexibilität setting allows it, so a stale call cannot store a skip the user
+     * cannot see. Waving the last tier past changes nothing: the last tier holds.
+     * A tier that cannot be placed needs no waving: it is passed by itself.
      */
-    fun skipPriority() {
-        val state = uiState.value
-        val current = state.revolverPriority ?: return
-        if (!state.canSkipPriority || state.lockedPriorities == 0) return
-        skippedTiers.update { it + current }
+    fun skipPriority(priority: Priority) {
+        if (!uiState.value.canSkipPriority) return
+        skippedTiers.update { it + priority }
     }
 
     /**
