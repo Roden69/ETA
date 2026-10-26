@@ -7,6 +7,9 @@ import com.example.eta.domain.recurrence.weekdaysOf
 import com.example.eta.domain.model.RecurrenceRule
 import com.example.eta.ui.attributes.RecurringAttributes
 import com.example.eta.ui.attributes.TodoAttributes
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.domain.model.ItemExtras
+import com.example.eta.domain.setup.ExtrasDefaults
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -32,7 +35,7 @@ class ItemAttributesTest {
         val bare = Item.newQuickTodo("Steuer", now)
         assertFalse(bare.isConcretized)
 
-        val attributes = TodoAttributes.of(bare, today)
+        val attributes = TodoAttributes.of(bare, today, ExtrasDefaults())
         val finished = bare.concretized(
             category = attributes.category,
             priority = attributes.priority,
@@ -78,14 +81,14 @@ class ItemAttributesTest {
 
     @Test
     fun `the form knows whether the day stands, and the latest it may offer`() {
-        val bare = TodoAttributes.of(Item.newQuickTodo("Steuer", now), today)
+        val bare = TodoAttributes.of(Item.newQuickTodo("Steuer", now), today, ExtrasDefaults())
         assertFalse(bare.unlockFixed)
 
-        val dated = TodoAttributes.of(finished(LocalDate(2026, 10, 1)), today)
+        val dated = TodoAttributes.of(finished(LocalDate(2026, 10, 1)), today, ExtrasDefaults())
         assertTrue(dated.unlockFixed)
         assertEquals(LocalDate(2026, 10, 1), dated.unlockCeiling)
 
-        val atOnce = TodoAttributes.of(finished(null), today)
+        val atOnce = TodoAttributes.of(finished(null), today, ExtrasDefaults())
         assertTrue(atOnce.unlockFixed)
         assertEquals(null, atOnce.unlockCeiling)
     }
@@ -118,7 +121,7 @@ class ItemAttributesTest {
             now = now,
         ).copy(travelBefore = 15.minutes, breakAfter = 20.minutes, endSound = true)
 
-        val attributes = TodoAttributes.of(card, today)
+        val attributes = TodoAttributes.of(card, today, ExtrasDefaults(endSound = false))
 
         assertEquals(Category.NEBENBEI, attributes.category)
         assertEquals(Priority.WANT, attributes.priority)
@@ -142,7 +145,7 @@ class ItemAttributesTest {
 
         // Dropping it on an edit would wind the one-month clock back to the day
         // the card was written down.
-        assertEquals(LocalDate(2026, 8, 20), TodoAttributes.of(overdue, today).unlockFrom)
+        assertEquals(LocalDate(2026, 8, 20), TodoAttributes.of(overdue, today, ExtrasDefaults()).unlockFrom)
     }
 
     @Test
@@ -157,7 +160,7 @@ class ItemAttributesTest {
 
         // An empty set produces no rule at all, so the form must never open on one:
         // "Sichern" would be enabled with nothing to save.
-        assertTrue(RecurringAttributes.of(bare).weekdays.isNotEmpty())
+        assertTrue(RecurringAttributes.of(bare, ExtrasDefaults()).weekdays.isNotEmpty())
     }
 
     @Test
@@ -177,12 +180,73 @@ class ItemAttributesTest {
             now = now,
         ).copy(travelBefore = 10.minutes)
 
-        val attributes = RecurringAttributes.of(card)
+        val attributes = RecurringAttributes.of(card, ExtrasDefaults(travelBefore = false))
 
         assertEquals(Category.ACHTSAM, attributes.category)
         assertEquals(setOf(DayOfWeek.THURSDAY), attributes.weekdays)
         assertEquals(LocalTime(7, 30), attributes.startTime)
         assertEquals(45.minutes, attributes.duration)
         assertEquals(10.minutes, attributes.travelBefore)
+    }
+
+    @Test
+    fun `a bare note is filled in with the extras switched on for new cards`() {
+        val defaults = ExtrasDefaults(endSound = false, travelBefore = true, pomodoro = true, reminder = true)
+
+        val attributes = TodoAttributes.of(Item.newQuickTodo("Steuer", now), today, defaults)
+
+        assertFalse(attributes.endSound)
+        assertEquals(15.minutes, attributes.travelBefore)
+        assertEquals(null, attributes.returnAfter)
+        assertEquals(30.minutes, attributes.extras.pomodoroWork)
+        assertEquals(5.minutes, attributes.extras.pomodoroPause)
+        assertEquals(1, attributes.extras.reminderLeadHours)
+    }
+
+    @Test
+    fun `a planned card keeps its own extras whatever the defaults say`() {
+        val card = finished(null).copy(endSound = true, returnAfter = 10.minutes)
+
+        val attributes = TodoAttributes.of(card, today, ExtrasDefaults(endSound = false, travelBefore = true))
+
+        assertTrue(attributes.endSound)
+        assertEquals(null, attributes.travelBefore)
+        assertEquals(10.minutes, attributes.returnAfter)
+    }
+
+    @Test
+    fun `a new card starts without the end sound once it is switched off by default`() {
+        assertFalse(TodoAttributes().withExtrasDefaults(ExtrasDefaults(endSound = false)).endSound)
+        assertTrue(TodoAttributes().withExtrasDefaults(ExtrasDefaults()).endSound)
+    }
+
+    @Test
+    fun `an extra a new form already carries keeps its value under the defaults`() {
+        val form = TodoAttributes(travelBefore = 30.minutes, extras = ItemExtras(reminderLeadHours = 3))
+
+        val attributes = form.withExtrasDefaults(ExtrasDefaults(travelBefore = true, reminder = true))
+
+        assertEquals(30.minutes, attributes.travelBefore)
+        assertEquals(3, attributes.extras.reminderLeadHours)
+    }
+
+    @Test
+    fun `a bare recurring note takes the defaults, a standing task keeps its own`() {
+        val defaults = ExtrasDefaults(endSound = false, returnAfter = true)
+        val bare = RecurringAttributes.of(Item.newQuickRecurring("Joggen", now), defaults)
+        assertFalse(bare.endSound)
+        assertEquals(15.minutes, bare.returnAfter)
+
+        val standing = Item.newRecurring(
+            name = "Joggen",
+            category = Category.ACHTSAM,
+            recurrenceRule = RecurrenceRule.Weekly(DayOfWeek.THURSDAY),
+            startTime = LocalTime(7, 30),
+            estimatedDuration = 45.minutes,
+            now = now,
+        ).copy(endSound = true)
+        val kept = RecurringAttributes.of(standing, defaults)
+        assertTrue(kept.endSound)
+        assertEquals(null, kept.returnAfter)
     }
 }

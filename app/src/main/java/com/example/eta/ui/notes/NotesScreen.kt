@@ -27,6 +27,8 @@ import com.example.eta.domain.model.Item
 import com.example.eta.domain.model.Note
 import com.example.eta.ui.attributes.TodoAttributeFields
 import com.example.eta.ui.attributes.TodoAttributes
+import com.example.eta.ui.attributes.withExtrasDefaults
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.components.ConfirmDialog
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaButtonStyle
@@ -441,7 +443,8 @@ private fun TaskifyNowDialog(
     onCreate: (name: String, attributes: TodoAttributes) -> Unit,
 ) {
     var name by remember { mutableStateOf(pending.title) }
-    var attributes by remember { mutableStateOf(TodoAttributes()) }
+    val extrasDefaults = LocalExtrasDefaults.current
+    var attributes by remember { mutableStateOf(TodoAttributes().withExtrasDefaults(extrasDefaults)) }
 
     EtaDialog(title = "Neue Aufgabe", onDismiss = onDismiss) {
         EtaField(label = "Name") {

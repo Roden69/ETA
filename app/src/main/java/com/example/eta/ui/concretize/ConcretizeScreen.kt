@@ -24,6 +24,7 @@ import com.example.eta.domain.model.ItemType
 import com.example.eta.domain.recurrence.nextFreeStart
 import com.example.eta.domain.recurrence.recurringOverlaps
 import com.example.eta.domain.recurrence.weekOccupancy
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.attributes.RecurringAttributeFields
 import com.example.eta.ui.attributes.RecurringAttributes
 import com.example.eta.ui.attributes.growthIssuesFor
@@ -168,7 +169,8 @@ private fun ConcretizeCard(
     onDiscard: () -> Unit,
 ) {
     var name by remember(item.id) { mutableStateOf(item.name) }
-    var attributes by remember(item.id) { mutableStateOf(TodoAttributes.of(item, today, subtasks)) }
+    val extrasDefaults = LocalExtrasDefaults.current
+    var attributes by remember(item.id) { mutableStateOf(TodoAttributes.of(item, today, extrasDefaults, subtasks)) }
 
     CardFrame(
         label = null,
@@ -209,7 +211,8 @@ private fun ConcretizeRecurringCard(
     onDiscard: () -> Unit,
 ) {
     var name by remember(item.id) { mutableStateOf(item.name) }
-    var attributes by remember(item.id) { mutableStateOf(RecurringAttributes.of(item, subtasks)) }
+    val extrasDefaults = LocalExtrasDefaults.current
+    var attributes by remember(item.id) { mutableStateOf(RecurringAttributes.of(item, extrasDefaults, subtasks)) }
 
     CardFrame(
         label = "Wiederkehrend",

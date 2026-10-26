@@ -63,6 +63,7 @@ import com.example.eta.ui.components.LocalEtaClock
 import com.example.eta.ui.components.Features
 import com.example.eta.ui.components.LocalFeatures
 import com.example.eta.ui.components.LocalDefaultBreakAfter
+import com.example.eta.ui.components.LocalExtrasDefaults
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.eta.ui.settings.SettingsScreen
 import com.example.eta.ui.setup.SetupScreen
@@ -175,6 +176,7 @@ fun EtaApp(
                         notes = stored.notes,
                     ),
                     LocalDefaultBreakAfter provides stored.defaultBreakAfter,
+                    LocalExtrasDefaults provides stored.extrasDefaults,
                 ) {
                     MainScaffold(
                         container = container,

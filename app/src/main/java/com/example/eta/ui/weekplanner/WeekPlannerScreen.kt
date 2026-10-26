@@ -39,6 +39,7 @@ import com.example.eta.domain.planning.costOf
 import com.example.eta.ui.attributes.TodoAttributes
 import com.example.eta.ui.calendar.CalendarEventsSection
 import com.example.eta.ui.calendar.CalendarEventsViewModel
+import com.example.eta.ui.components.LocalExtrasDefaults
 import com.example.eta.ui.components.ConfirmDialog
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.LocalPointsVisible
@@ -300,7 +301,7 @@ fun WeekPlannerScreen(
             hint = "Ohne Kategorie, Priorität und Dauer lässt sich ein ToDo nicht verplanen.",
             confirmLabel = if (fill.intoWeek) "Speichern und in die Woche" else "Speichern",
             initialName = fill.item.name,
-            initialAttributes = TodoAttributes.of(fill.item, viewModel.today),
+            initialAttributes = TodoAttributes.of(fill.item, viewModel.today, LocalExtrasDefaults.current),
             foldCandidates = state.foldable.foldCandidatesExcept(fill.item.id),
             onDismiss = { filling = null },
             onConfirm = { name, attributes ->

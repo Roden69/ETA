@@ -55,6 +55,7 @@ night corrections and an existing task.
 | 34→35 | `user_setup.defaultBreakAfter` (`INTEGER`, nullable, seconds): the "Pause nach Aufgaben" default for ToDo cards, null for everyone who upgrades — see *Step 40* (the default break) |
 | 35→36 | nullable `calendar_sources.syncedFrom`, `syncedThrough`, `syncToken` and `calendar_events.seenInSync`: successful remote coverage and occurrence evidence are committed atomically; absence outside known coverage never cancels a block |
 | 36→37 | `user_setup.collectionDaysUrgentMust`, `collectionDaysUrgentWant`, `collectionDaysMust`, `collectionDaysWant`, `collectionDaysNoPriority` (`INTEGER NOT NULL DEFAULT 30`): the Sammelliste's waiting windows in days, 30 everywhere for everyone who upgrades; new installs get 15 / 30 / 60 / 90 / 30 from `UserSetup` — see `CollectionSweep.kt` and the *Sammelliste* page in `settings.md` |
+| 37→38 | `user_setup.extrasEndSound` (`INTEGER NOT NULL DEFAULT 1`) and `extrasTravelBefore`, `extrasReturnAfter`, `extrasPomodoro`, `extrasReminder` (`DEFAULT 0`): which Extras a newly planned card starts with, as every new-card form had it before — see `ExtrasDefaults` and the *Extras für neue Aufgaben* page in `settings.md` |
 | 19→20 | `user_setup.taskAnnouncement` (`TEXT NOT NULL DEFAULT 'SOUND'`, an enum by name) and `speakNotes` (0) — see *Reading a task's name aloud* |
 
 **The two shipped version-28 layouts converge at version 33.** The exported

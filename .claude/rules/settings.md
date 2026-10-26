@@ -39,7 +39,7 @@ stays null until stored answers arrive, so defaults cannot be saved by accident.
 morning (the morning steps editor is shown only while the stored morning has minutes),
 the wake alarm, the still-active question, the planning times,
 the four "Advanced Features" switches (`AdvancedFeaturesBox` — see *Step 36*; they
-apply at once, and the points one folds the next two away), inflation, the cancellation rate and the **Sammelliste** windows (`CollectionWindowsBox`: five day steppers, one per priority plus no priority, saved with "Sichern"). Meals, housekeeping, sport,
+apply at once, and the points one folds the next two away), inflation, the cancellation rate, the **Sammelliste** windows (`CollectionWindowsBox`: five day steppers, one per priority plus no priority, saved with "Sichern") and the **Extras für neue Aufgaben** (`ExtrasDefaultsBox`: five switches for the extras a newly planned card starts with, saved with "Sichern"; see `quickadd-attributes.md`). Meals, housekeeping, sport,
 mindfulness and work are standing *tasks* and are edited on the Listen tab. Saving
 goes through `SetupRepository.saveSettings`, which regenerates only bed preparation,
 the morning and the daily free time (`SETTINGS_OWNED_KEYS` in `SetupItems.kt`: `setup:bedprep`,

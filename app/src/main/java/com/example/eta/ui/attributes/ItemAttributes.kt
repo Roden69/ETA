@@ -52,6 +52,7 @@ import com.example.eta.domain.recurrence.weekdaysOf
 import com.example.eta.domain.reminder.DEFAULT_REMINDER_LEAD_HOURS
 import com.example.eta.domain.reminder.MAX_REMINDER_LEAD_HOURS
 import com.example.eta.domain.reminder.MIN_REMINDER_LEAD_HOURS
+import com.example.eta.domain.setup.ExtrasDefaults
 import com.example.eta.domain.setup.WEEK
 import com.example.eta.domain.subtask.SubtaskDraft
 import com.example.eta.domain.subtask.drafts
@@ -200,9 +201,15 @@ data class TodoAttributes(
          * The answers a card already carries, so editing starts where it stands.
          *
          * A card that has none — a bare Quick-Add — gets the defaults, which is
-         * the same set the concretizing step always offered.
+         * the same set the concretizing step always offered, and the Extras the
+         * user switched on for new cards ([defaults]).
          */
-        fun of(item: Item, today: LocalDate, subtasks: List<Subtask> = emptyList()) = TodoAttributes(
+        fun of(
+            item: Item,
+            today: LocalDate,
+            defaults: ExtrasDefaults,
+            subtasks: List<Subtask> = emptyList(),
+        ) = TodoAttributes(
             category = item.category ?: Category.FOKUS,
             priority = item.priority ?: Priority.MUST,
             // Kept even when it has passed: the clock to the Sperrliste counts
@@ -217,7 +224,7 @@ data class TodoAttributes(
             endSound = item.endSound,
             extras = ItemExtras.of(item),
             subtasks = subtasks.drafts(),
-        )
+        ).let { if (item.isConcretized) it else it.withExtrasDefaults(defaults) }
     }
 }
 
@@ -262,9 +269,10 @@ data class RecurringAttributes(
     companion object {
         /**
          * A finished definition keeps whatever category it has, none included; a
-         * bare note has not been asked yet and starts on the usual default.
+         * bare note has not been asked yet and starts on the usual default, with
+         * the Extras the user switched on for new cards ([defaults]).
          */
-        fun of(item: Item, subtasks: List<Subtask> = emptyList()) = RecurringAttributes(
+        fun of(item: Item, defaults: ExtrasDefaults, subtasks: List<Subtask> = emptyList()) = RecurringAttributes(
             category = if (item.isConcretized) item.category else item.category ?: Category.FOKUS,
             weekdays = item.recurrenceRule?.weekdaysOf() ?: setOf(WEEK.first()),
             startTime = item.startTime ?: LocalTime(18, 0),
@@ -276,7 +284,7 @@ data class RecurringAttributes(
             extras = ItemExtras.of(item),
             growth = item.growthSetting,
             subtasks = subtasks.drafts(),
-        )
+        ).let { if (item.isConcretized) it else it.withExtrasDefaults(defaults) }
 
         /**
          * What the Ziele tab opens with: a Timer-Task working towards a
@@ -890,6 +898,49 @@ data class AppointmentAttributes(
     val endSound: Boolean = true,
     val extras: ItemExtras = ItemExtras(),
 )
+
+/**
+ * The Extras the user switched on under "Einstellungen → Extras", for a card that
+ * is being planned for the first time: a new form, or a bare note being filled in.
+ *
+ * The end sound is set outright — such a card has never been asked about it, and
+ * a form's own default is no answer. The other four are only added: an extra the
+ * card already carries keeps its value. Each starts with what its checkbox in the
+ * box gives when ticked, so a card changes it the usual way.
+ */
+fun TodoAttributes.withExtrasDefaults(defaults: ExtrasDefaults): TodoAttributes = copy(
+    endSound = defaults.endSound,
+    travelBefore = travelBefore ?: defaultMargin(defaults.travelBefore),
+    returnAfter = returnAfter ?: defaultMargin(defaults.returnAfter),
+    extras = extras.withDefaults(defaults),
+)
+
+/** [TodoAttributes.withExtrasDefaults] for a standing task. */
+fun RecurringAttributes.withExtrasDefaults(defaults: ExtrasDefaults): RecurringAttributes = copy(
+    endSound = defaults.endSound,
+    travelBefore = travelBefore ?: defaultMargin(defaults.travelBefore),
+    returnAfter = returnAfter ?: defaultMargin(defaults.returnAfter),
+    extras = extras.withDefaults(defaults),
+)
+
+/** [TodoAttributes.withExtrasDefaults] for an appointment taken from the calendar. */
+fun AppointmentAttributes.withExtrasDefaults(defaults: ExtrasDefaults): AppointmentAttributes = copy(
+    endSound = defaults.endSound,
+    travelBefore = travelBefore ?: defaultMargin(defaults.travelBefore),
+    returnAfter = returnAfter ?: defaultMargin(defaults.returnAfter),
+    extras = extras.withDefaults(defaults),
+)
+
+private fun defaultMargin(on: Boolean): Duration? = DEFAULT_MARGIN.takeIf { on }
+
+private fun ItemExtras.withDefaults(defaults: ExtrasDefaults): ItemExtras {
+    val pomodoro = defaults.pomodoro && !hasPomodoro
+    return copy(
+        pomodoroWork = if (pomodoro) DEFAULT_POMODORO_WORK else pomodoroWork,
+        pomodoroPause = if (pomodoro) DEFAULT_POMODORO_PAUSE else pomodoroPause,
+        reminderLeadHours = reminderLeadHours ?: DEFAULT_REMINDER_LEAD_HOURS.takeIf { defaults.reminder },
+    )
+}
 
 @Composable
 fun AppointmentAttributeFields(
