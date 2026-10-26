@@ -59,6 +59,22 @@ class DayScenarioTest {
                 }
             }
 
+            step("ToDo überspringen ohne Erlaubnis: die Karte fällt aus der Revolver, die nächste Stufe rückt nach") {
+                subscribed(vm.uiState) {
+                    vm.skipItem(itemNamed("Zahnarzt anrufen").id)
+                    val state = awaitState(vm.uiState, "the skipped card gone and the next tier offered") {
+                        it.revolverPriority == Priority.MUST
+                    }
+                    assertEquals(listOf("Steuerunterlagen sortieren"), state.revolver.map { it.name })
+                    assertTrue(state.prioritySkipped)
+                    assertEquals(
+                        "the skipped card is shown as skipped in the bar",
+                        1,
+                        state.priorityOverview.single { it.priority == Priority.URGENT_MUST }.skipped,
+                    )
+                }
+            }
+
             step("Erlaubt in den Einstellungen: Überspringen geht") {
                 changeSettings { it.copy(allowPrioritySkip = true) }
                 subscribed(vm.uiState) {

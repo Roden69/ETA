@@ -445,9 +445,10 @@ data class UserSetup(
      * to be run on its strictest rules, and loosening one is a decision made in
      * the settings rather than a button on the screen where it tempts.
      *
-     * [allowPrioritySkip] brings "Überspringen" back to the day planner's
-     * priority bar. Without it a tier is only passed when nothing in it fits
-     * the day any more — see `priorityTier`.
+     * [allowPrioritySkip] brings "Stufe überspringen" back to the day planner's
+     * priority bar, which waves a whole tier past. Single ToDos are always
+     * skippable and need no setting. Without this setting a tier is only passed
+     * when nothing in it fits the day any more — see `priorityTier`.
      *
      * [allowTodoBesideWeek] lets a ToDo be made on the spot in the planner
      * while the week list still holds something that could be planned instead.

@@ -33,6 +33,14 @@ fun Priority.formatLong(): String = when (this) {
     Priority.WANT -> "Soll geschehen"
 }
 
+/** The short name a priority carries in the planner's bar, where room is tight. */
+fun Priority.formatShortLabel(): String = when (this) {
+    Priority.URGENT_MUST -> "Muss zeitnah"
+    Priority.MUST -> "Muss"
+    Priority.URGENT_WANT -> "Soll zeitnah"
+    Priority.WANT -> "Soll"
+}
+
 /** "Mo" — for the weekday pills, which have room for two letters. */
 fun DayOfWeek.formatVeryShort(): String = WEEKDAYS[ordinal]
 

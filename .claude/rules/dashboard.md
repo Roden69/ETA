@@ -23,10 +23,14 @@ Quick-Add stays name-only by design.
 one tier at a time, highest first, and `Priority`'s declaration order is the ranking.
 The trap it had to answer: a tier that *cannot* be placed — nothing left in the day
 fits it — would hold the revolver shut and hide everything below. Since step 39 such
-a tier is **passed by itself** (`fits`), and `skipped`, the wave-past by hand, exists
-only for someone who switched it on under Flexibilität — see *Step 39*. Items without
-a priority sort last, which is what a Quick-Add is until someone says how much it
-matters.
+a tier is **passed by itself** (`fits`). Two skips sit beside that. A single ToDo is
+skipped with "ToDo überspringen" (`skippedItems`, always available, transient, reset
+by "Von vorn"); a tier is waved past as a whole with "Stufe überspringen"
+(`skippedTiers`), which exists only for someone who switched it on under
+Flexibilität. A tier whose cards are all skipped no longer holds the gate. The bar
+names all four priorities in order with their open counts and state (`TierOverview`).
+Items without a priority sort last, which is what a Quick-Add is until someone says
+how much it matters.
 
 **The "now" box** reads `nowAndNext`, which only considers **open** blocks: a task
 whose hour has not run out but which is already ticked off is done, and saying "you

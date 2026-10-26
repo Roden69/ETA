@@ -1020,9 +1020,10 @@ private fun FlexibilityBox(setup: UserSetup, onChange: OnSetupChange) {
                 checked = setup.allowPrioritySkip,
                 onCheckedChange = { on -> onChange { it.copy(allowPrioritySkip = on) } },
                 label = "Prioritäten überspringen",
-                hint = "Im Tagesplaner lässt sich eine Prioritätsstufe von Hand " +
-                    "überspringen. Ausgeschaltet kommt die nächste Stufe erst, wenn die " +
-                    "höhere eingeplant ist oder nichts mehr von ihr in den Tag passt.",
+                hint = "Im Tagesplaner lässt sich eine ganze Prioritätsstufe von Hand " +
+                    "überspringen. Einzelne ToDos lassen sich immer überspringen. Ausgeschaltet " +
+                    "kommt die nächste Stufe erst, wenn die höhere eingeplant ist oder nichts " +
+                    "mehr von ihr in den Tag passt.",
             )
             CheckRow(
                 checked = setup.allowTodoBesideWeek,
