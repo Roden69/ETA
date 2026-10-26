@@ -28,6 +28,7 @@ import com.example.eta.domain.staging.lockedForSperrliste
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -74,6 +75,7 @@ class ItemRepository(
      * The SQL window is widened slightly and narrowed exactly in Kotlin, so the
      * calendar-aware rule stays in one place.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeCriticalCollectionItems(): Flow<List<CollectionCountdown>> =
         collectionWindows.flatMapLatest { windows ->
             itemDao
