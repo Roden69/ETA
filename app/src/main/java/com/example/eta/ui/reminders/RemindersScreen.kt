@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -91,7 +93,7 @@ fun RemindersScreen(
                         initialText = "",
                         initialTime = null,
                         initialDate = null,
-                        now = viewModel.now(),
+                        readNow = viewModel::now,
                         confirm = "Erinnerung stellen",
                         onConfirm = { text, date, time ->
                             viewModel.add(text, date, time)
@@ -164,7 +166,7 @@ fun RemindersScreen(
                 initialText = reminder.text,
                 initialTime = at.time,
                 initialDate = at.date,
-                now = viewModel.now(),
+                readNow = viewModel::now,
                 confirm = "Sichern",
                 onCancel = { editing = null },
                 onConfirm = { text, date, time ->
@@ -188,11 +190,20 @@ private fun ReminderForm(
     initialText: String,
     initialTime: LocalTime?,
     initialDate: LocalDate?,
-    now: LocalDateTime,
+    readNow: () -> LocalDateTime,
     confirm: String,
     onConfirm: (text: String, date: LocalDate, time: LocalTime) -> Unit,
     onCancel: (() -> Unit)? = null,
 ) {
+    // The form can stay open for minutes: "today, or tomorrow if the time has passed" must
+    // be judged against the clock now, not against the moment the form was opened.
+    var now by remember { mutableStateOf(readNow()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(NOW_REFRESH_MILLIS)
+            now = readNow()
+        }
+    }
     var text by remember { mutableStateOf(initialText) }
     var time by remember {
         mutableStateOf(initialTime ?: LocalTime((now.hour + 1).coerceAtMost(23), 0))
@@ -368,3 +379,5 @@ private fun ReminderDetailDialog(
         }
     }
 }
+
+private const val NOW_REFRESH_MILLIS = 10_000L
