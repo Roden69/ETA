@@ -79,12 +79,7 @@ fun CatchUpBanner(days: List<LocalDate>, onStart: () -> Unit) {
                 style = EtaTheme.typography.heading,
             )
             EtaText(
-                text = if (days.size == 1) {
-                    "Der Abend ist ohne Abschluss vergangen. Nachholen rechnet ihn ab, wie er war."
-                } else {
-                    "${days.size} Abende sind ohne Abschluss vergangen. Sie kommen der Reihe nach, " +
-                        "und jeden kannst du überspringen."
-                },
+                text = "Der Abend ist ohne Abschluss vergangen. Nachholen rechnet ihn ab, wie er war.",
                 style = EtaTheme.typography.caption,
                 color = EtaTheme.colors.textMuted,
             )

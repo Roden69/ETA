@@ -1,7 +1,6 @@
 package com.example.eta.scenario
 
 import android.app.Application
-import com.example.eta.data.repository.CatchUpResult
 import com.example.eta.domain.model.Category
 import com.example.eta.domain.model.Item
 import com.example.eta.domain.model.ItemRole
@@ -12,7 +11,6 @@ import com.example.eta.domain.model.Priority
 import com.example.eta.domain.model.Stage
 import com.example.eta.domain.reevaluation.FREE_UNPLANNED_HOURS
 import com.example.eta.domain.reevaluation.FREE_TIME_FORGONE_PER_HOUR
-import com.example.eta.domain.streak.CATCH_UP_PHRASE
 import com.example.eta.ui.planner.PlannerDay
 import com.example.eta.ui.dashboard.DashboardViewModel
 import com.example.eta.ui.root.dashboardViewModelFactory
@@ -100,7 +98,7 @@ class EveningScenarioTest {
     }
 
     @Test
-    fun `a dropped standing task offers one make-up ToDo, and asking again returns the same card`() = scenario(
+    fun `a dropped standing task is asked nothing and leaves no make-up behind`() = scenario(
         start = "2026-10-20T09:00",
     ) {
         val tuesday = LocalDate(2026, 10, 20)
@@ -110,17 +108,60 @@ class EveningScenarioTest {
         }
 
         at(LocalTime(21, 0))
-        val made = step("Dienstag Abend: Lernen verworfen, Nachholen angeboten") {
+        step("Dienstag Abend: Lernen verworfen, nichts wird angeboten") {
             evening {
                 discard(lernen)
-                makeUp(lernen)
+                assertTrue("no catch-up is offered for a standing task", makeUpOffers().isEmpty())
             }
         }
-        assertEquals(MAKE_UP_NAME_PREFIX + "Lernen", made.name)
+        assertTrue(
+            "the dropped occurrence stays dropped",
+            blocksOn(tuesday).first { it.item.id == lernen.id }.block.isDiscarded,
+        )
+        assertTrue(
+            "no make-up card exists anywhere",
+            everyItem().none { it.name.startsWith(MAKE_UP_NAME_PREFIX) },
+        )
+    }
 
-        val again = container.dayClosingService.makeUp(blocksOn(tuesday).first { it.item.id == lernen.id })
-        assertEquals("the same make-up card comes back", made.id, again.id)
-        assertEquals(1, items(made.stage).count { it.name == made.name })
+    @Test
+    fun `a dropped ToDo is caught up into the week list and can be planned for the next day`() = scenario(
+        start = "2026-10-19T09:00",
+    ) {
+        val monday = LocalDate(2026, 10, 19)
+        step("Einrichtung") { completeSetup(SampleData.lenaSetup(clock.now())) }
+        val card = step("Karte konkretisieren, ziehen, für heute planen") {
+            val concretized = concretize(quickAdd("Brief schreiben"), Category.FOKUS, Priority.MUST, 1.hours)
+            weekPlanner { pull(concretized) }
+            planDay(PlannerDay.TODAY) {
+                place(concretized, LocalTime(10, 0))
+                confirm()
+            }
+            concretized
+        }
+
+        at(LocalTime(21, 0))
+        val back = step("Abend: Brief verworfen und nachgeholt") {
+            evening {
+                discard(card)
+                makeUp(card)
+            }
+        }
+        assertEquals("the same card comes back", card.id, back.id)
+        assertEquals("it lies in the week list", Stage.WEEK, back.stage)
+        assertEquals("it belongs to the running cycle", monday, back.weekStartedOn)
+        assertTrue(
+            "the dropped occurrence stays dropped",
+            blocksOn(monday).first { it.item.id == card.id }.block.isDiscarded,
+        )
+
+        step("Abend: Dienstag planen, der Brief steht zur Wahl") {
+            planDay(PlannerDay.TOMORROW) {
+                place(card, LocalTime(10, 0))
+                confirm()
+            }
+        }
+        assertEquals(Stage.DAY, itemNamed("Brief schreiben").stage)
     }
 
     @Test
@@ -166,48 +207,51 @@ class EveningScenarioTest {
     }
 
     @Test
-    fun `an evening older than six days is caught up only with the phrase, and only once`() = scenario(
-        start = "2026-10-05T09:00",
+    fun `only yesterday can be made up, and two missed evenings start the streak over`() = scenario(
+        start = "2026-10-18T09:00",
     ) {
-        val monday = LocalDate(2026, 10, 5)
+        val monday = LocalDate(2026, 10, 19)
+        val tuesday = LocalDate(2026, 10, 20)
         step("Einrichtung") { completeSetup(SampleData.lenaSetup(clock.now())) }
-        val card = step("Karte konkretisieren und ziehen") {
-            val concretized = concretize(quickAdd("Brief schreiben"), Category.FOKUS, Priority.MUST, 1.hours)
-            weekPlanner { pull(concretized) }
-            concretized
+        val first = step("Zwei Karten konkretisieren und ziehen") {
+            val one = concretize(quickAdd("Brief schreiben"), Category.FOKUS, Priority.MUST, 1.hours)
+            val two = concretize(quickAdd("Steuern sortieren"), Category.FOKUS, Priority.MUST, 1.hours)
+            weekPlanner {
+                pull(one)
+                pull(two)
+            }
+            one to two
         }
-        step("Montag: heute planen") {
-            planDay(PlannerDay.TODAY) {
-                place(card, LocalTime(10, 0))
+        at(LocalTime(20, 0))
+        step("Sonntag Abend: Montag planen") {
+            planDay(PlannerDay.TOMORROW) {
+                place(first.first, LocalTime(10, 0))
                 confirm()
             }
         }
-        at(LocalTime(11, 30))
-        step("Montag: abhaken, Abend vergessen") { tick(card) }
-
-        advanceTo(LocalDateTime(2026, 10, 20, 8, 0))
-        step("Dienstag: der Montag ist älter als sechs Tage") {
-            assertTrue("it is offered among the older days", container.catchUpService.openDays().contains(monday))
-            assertTrue("it is not offered on the dashboard", !container.catchUpService.dailyDays().contains(monday))
+        nextDay(LocalTime(20, 0))
+        step("Montag Abend: Dienstag planen, den Abend auslassen") {
+            planDay(PlannerDay.TOMORROW) {
+                place(first.second, LocalTime(10, 0))
+                confirm()
+            }
         }
+        nextDay(LocalTime(20, 0))
+        step("Dienstag Abend: auch ausgelassen") { }
 
-        step("Falsche Losung") {
-            val refused = catchUp(monday, "falsche Losung")
-            assertTrue("a wrong phrase is refused", refused is CatchUpResult.Refused)
+        nextDay(LocalTime(8, 0))
+        step("Mittwoch früh: nur der Dienstag steht zum Nachholen bereit") {
+            assertEquals(listOf(tuesday), container.catchUpService.dailyDays())
         }
-        assertTrue("nothing is booked for a wrong phrase", harvestOn(monday).isEmpty())
-
-        step("Richtige Losung") {
-            val resolved = catchUp(monday, CATCH_UP_PHRASE)
-            assertTrue("the right phrase settles the day", resolved is CatchUpResult.Resolved)
+        step("Der Dienstag wird nachgeholt") {
+            assertNotNull("the caught-up evening settles", evening(tuesday) { settle() })
         }
-        assertEquals("the made-up hour is paid once", 1, harvestOn(monday).size)
-
-        step("Zweiter Versuch") {
-            val again = catchUp(monday, CATCH_UP_PHRASE)
-            assertTrue("a settled day is refused", again is CatchUpResult.Refused)
+        step("Mittwoch früh: der Montag bleibt offen und wird nicht mehr angeboten") {
+            assertTrue(container.catchUpService.dailyDays().isEmpty())
+            assertTrue(container.planRepository.findDayPlan(monday)?.isSettled != true)
+            assertEquals("the older evening books nothing", 0, harvestOn(monday).size)
+            assertEquals("the run starts over with the one made-up day", 1, dashboardStreak())
         }
-        assertEquals(1, harvestOn(monday).size)
     }
 
     @Test

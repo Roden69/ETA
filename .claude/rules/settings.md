@@ -104,6 +104,5 @@ view models outlive the screen swap: anything the setup view model latches (its
   day closing off. The card's "Nicht mehr anzeigen" does the same.
 - **Wake page, "Wecken über" (Eta or Uhr-App):** shown only while the Weckruf is on. It
   is stored in `EveningStore`, not in `UserSetup`, so it needs no schema change.
-- **"Offene Tage":** now only the days older than the dashboard's last seven; the
-  phrase is still required for those.
+- **"Offene Tage":** removed. Only yesterday can be made up, on the dashboard.
 

@@ -3,7 +3,6 @@ package com.example.eta.scenario
 import android.app.Application
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.repository.AddItemResult
-import com.example.eta.data.repository.CatchUpResult
 import com.example.eta.data.repository.SeriesProposal
 import com.example.eta.data.repository.WeekScope
 import com.example.eta.domain.model.BlockOrigin
@@ -17,7 +16,6 @@ import com.example.eta.domain.model.Stage
 import com.example.eta.domain.model.Vacation
 import com.example.eta.domain.model.VacationRule
 import com.example.eta.domain.model.VacationTreatment
-import com.example.eta.domain.streak.CATCH_UP_PHRASE
 import com.example.eta.domain.subtask.SubtaskDraft
 import com.example.eta.ui.attributes.AppointmentAttributes
 import com.example.eta.ui.attributes.TodoAttributes
@@ -274,14 +272,13 @@ class ThreeWeekSimulationTest {
             assertTrue(blocksOn(saturday).any { it.item.name == "Wäsche" })
         }
         at(LocalTime(20, 0))
-        step("Sa 20:00 Wäsche verpasst: Nachholen angeboten und angelegt") {
+        step("Sa 20:00 Wäsche verpasst: für die Serie wird nichts nachgeholt") {
             evening {
                 discard(card("Wäsche"))
-                val offer = makeUpOffers().single { it.entry.item.name == "Wäsche" }
-                makeUp(offer.entry.item)
+                assertTrue(makeUpOffers().none { it.entry.item.name == "Wäsche" })
             }
         }
-        assertTrue(items(Stage.COLLECTION).any { it.name == "Nachholen von Wäsche" })
+        assertTrue(allCards().none { it.name == "Nachholen von Wäsche" })
 
         at(LocalTime(23, 50))
         nextDay(LocalTime(0, 5))

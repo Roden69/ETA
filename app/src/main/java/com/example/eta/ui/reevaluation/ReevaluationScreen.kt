@@ -40,6 +40,7 @@ import com.example.eta.alarm.EtaSound
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.repository.RewardOutlook
 import com.example.eta.domain.model.REWARD_EPSILON
+import com.example.eta.domain.model.Stage
 import com.example.eta.domain.model.Reward
 import com.example.eta.ui.components.LocalPointsVisible
 import com.example.eta.ui.components.ReportToTutorial
@@ -71,6 +72,7 @@ import com.example.eta.ui.components.EtaTextField
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatLong
 import com.example.eta.ui.format.formatPoints
+import com.example.eta.ui.format.formatPointsWithUnit
 import com.example.eta.ui.format.formatShort
 import com.example.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.launch
@@ -393,7 +395,11 @@ private fun TasksStep(state: ReevaluationUiState, viewModel: ReevaluationViewMod
                 )
                 if (offer.createdItem != null) {
                     EtaText(
-                        text = "»${offer.createdItem.name}« liegt in der Sammelliste.",
+                        text = if (offer.createdItem.stage == Stage.WEEK) {
+                            "»${offer.createdItem.name}« liegt in der Wochenliste und kann morgen geplant werden."
+                        } else {
+                            "»${offer.createdItem.name}« liegt in der Sammelliste."
+                        },
                         style = EtaTheme.typography.caption,
                         color = EtaTheme.colors.success,
                     )
@@ -693,7 +699,7 @@ private fun ContractQuestion(
         EtaChoice(
             options = listOf(
                 true to if (pointsVisible) {
-                    "Gehalten — ${formatPoints(contract.dailyPayout)} Punkte"
+                    "Gehalten — ${formatPointsWithUnit(contract.dailyPayout)}"
                 } else {
                     "Gehalten"
                 },

@@ -286,7 +286,9 @@ class ReevaluationViewModel(
     fun discard(entry: BlockWithItem) {
         viewModelScope.launch {
             val consequence = dayClosingService.discard(entry)
-            if (consequence == DiscardConsequence.OFFER_MAKE_UP) {
+            // A ToDo went back to the Sammelliste on its own; "Nachholen" takes it on from there.
+            // A standing task is asked nothing: its next occurrence comes by itself.
+            if (consequence == DiscardConsequence.RETURN_TO_COLLECTION) {
                 _state.update { it.copy(makeUpOffers = it.makeUpOffers + MakeUpOffer(entry)) }
             }
             refresh()
@@ -308,7 +310,7 @@ class ReevaluationViewModel(
 
     fun makeUp(offer: MakeUpOffer) {
         viewModelScope.launch {
-            val created = dayClosingService.makeUp(offer.entry)
+            val created = dayClosingService.makeUpIntoWeek(offer.entry)
             _state.update { state ->
                 state.copy(
                     makeUpOffers = state.makeUpOffers.map {

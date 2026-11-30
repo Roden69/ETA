@@ -247,7 +247,6 @@ internal fun settingsViewModelFactory(container: AppContainer): ViewModelProvide
             SettingsViewModel(
                 setupRepository = container.setupRepository,
                 backupService = container.backupService,
-                catchUpService = container.catchUpService,
                 phaseService = container.planningPhaseService,
                 wakeAlarmCoordinator = container.wakeAlarmCoordinator,
                 taskStartCoordinator = container.taskStartCoordinator,

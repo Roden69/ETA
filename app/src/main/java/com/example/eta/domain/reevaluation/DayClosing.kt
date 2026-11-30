@@ -8,13 +8,10 @@ import kotlin.time.Instant
 
 /** What dropping an occurrence means for the item behind it. */
 enum class DiscardConsequence {
-    /** A one-shot ToDo goes back to the Sammelliste to be planned again. */
+    /** A one-shot ToDo goes back to the Sammelliste; the evening offers to take it on into the week. */
     RETURN_TO_COLLECTION,
 
-    /** A missed recurring occurrence; ask whether it should be caught up. */
-    OFFER_MAKE_UP,
-
-    /** Deadlines, spends and imported events need no follow-up. */
+    /** Standing tasks, deadlines, spends and imported events need no follow-up: nothing is offered. */
     NONE,
 }
 
@@ -23,8 +20,7 @@ fun consequenceOf(item: Item): DiscardConsequence = when (item.type) {
     // not taken — a "Pause" in the Sammelliste would be a note about nothing.
     ItemType.TODO ->
         if (item.isOneOffBreak) DiscardConsequence.NONE else DiscardConsequence.RETURN_TO_COLLECTION
-    ItemType.RECURRING -> DiscardConsequence.OFFER_MAKE_UP
-    ItemType.DEADLINE, ItemType.SPEND -> DiscardConsequence.NONE
+    ItemType.RECURRING, ItemType.DEADLINE, ItemType.SPEND -> DiscardConsequence.NONE
 }
 
 /**

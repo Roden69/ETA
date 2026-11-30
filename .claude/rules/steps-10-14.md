@@ -72,7 +72,7 @@ which this time *deleted data*, wiping a block's margins on the next drag — un
   without a rule lays down no block, so there are no stale occurrences from before the
   edit. An already-concretized recurring definition never appears in this tab, being in
   `Stage.DAY`, and if it ever does it would need `clearUpcoming` first.
-- **"Offene Tage" keeps its list folded** until the phrase is typed — see *The streak*.
+- **"Offene Tage" no longer exists**: only yesterday can be made up — see *The streak*.
 - **The list popup lost its "Schließen" button**: tapping outside already closes it.
 
 ### Step 13: the return journey, and what a cancellation costs
@@ -123,7 +123,7 @@ no longer overlap.
 is **held down** rather than tapped: a bar fills the row, and when it has covered it
 the dialog asks for a reason. A hold because this is the one thing on that screen that
 undoes a consequence, and the consequence is the mechanic — the same reasoning as the
-typed-out phrase in `CatchUpService`, one scale down. `PlannedBlock.forceMajeure` holds
+typed-out phrase the "Offene Tage" box used to ask for, one scale down. `PlannedBlock.forceMajeure` holds
 the reason, and being non-null is what excuses the block. Because it is stored rather
 than held in the screen, the settlement recomputes without that block however often
 the reevaluation is left and re-entered, and the reason survives as a record of why a

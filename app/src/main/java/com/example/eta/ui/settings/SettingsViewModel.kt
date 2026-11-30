@@ -11,8 +11,6 @@ import com.example.eta.data.repository.PlanRepository
 import com.example.eta.data.repository.ReminderRepository
 import com.example.eta.data.backup.BackupResult
 import com.example.eta.data.backup.BackupService
-import com.example.eta.data.repository.CatchUpResult
-import com.example.eta.data.repository.CatchUpService
 import com.example.eta.data.repository.PlanningPhaseService
 import com.example.eta.data.repository.SetupRepository
 import com.example.eta.domain.setup.UserSetup
@@ -23,7 +21,6 @@ import com.example.eta.domain.planning.PlanningPhase
 import com.example.eta.domain.planning.WakeRoute
 import com.example.eta.domain.planning.nextWake
 import com.example.eta.domain.planning.etaRingsWakeAlarm
-import com.example.eta.domain.streak.CATCH_UP_PHRASE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -48,7 +45,6 @@ import kotlinx.coroutines.withContext
 
 /** What the screen has to say after a backup, a restore or a save. */
 sealed interface SettingsMessage {
-    data class CaughtUp(val date: LocalDate) : SettingsMessage
     data object Saved : SettingsMessage
     data class Exported(val bytes: Long) : SettingsMessage
     data class Imported(val bytes: Long) : SettingsMessage
@@ -68,7 +64,6 @@ data class AlarmSchedule(
 class SettingsViewModel(
     private val setupRepository: SetupRepository,
     private val backupService: BackupService,
-    private val catchUpService: CatchUpService,
     private val phaseService: PlanningPhaseService,
     private val wakeAlarmCoordinator: WakeAlarmCoordinator,
     private val taskStartCoordinator: TaskStartCoordinator,
@@ -163,18 +158,6 @@ class SettingsViewModel(
      */
     val alarms: StateFlow<AlarmSchedule> = _alarms.asStateFlow()
 
-    // Declared above `init`, and it has to stay there: the block below starts
-    // coroutines on the main thread at once, and one of them writes here. Where
-    // its query answers without suspending, that write happens while the class
-    // is still being built — and a property declared further down is still
-    // null then. It crashed the tab on opening exactly that way.
-    /** Past days the app planned but never settled — bounded by the catch-up window. */
-    private val _openDays = MutableStateFlow<List<LocalDate>>(emptyList())
-    val openDays: StateFlow<List<LocalDate>> = _openDays.asStateFlow()
-
-    private val _phrase = MutableStateFlow("")
-    val phrase: StateFlow<String> = _phrase.asStateFlow()
-
     init {
         // The answers can change behind this tab's back — a night changed on
         // the week timetable is written straight to the setup. An untouched
@@ -189,7 +172,6 @@ class SettingsViewModel(
             }
         }
         viewModelScope.launch {
-            _openDays.value = catchUpService.openDays()
             refreshAlarms()
         }
     }
@@ -278,29 +260,6 @@ class SettingsViewModel(
                 is BackupResult.Ok -> SettingsMessage.Imported(result.bytes)
                 is BackupResult.Failed -> SettingsMessage.Failed(result.reason)
             }
-        }
-    }
-
-    /** Only the exact words unlock it; anything else leaves the days untouchable. */
-    val phraseAccepted: StateFlow<Boolean> = _phrase
-        .map { it.trim() == CATCH_UP_PHRASE }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
-    fun setPhrase(value: String) {
-        _phrase.value = value
-    }
-
-    fun refreshOpenDays() {
-        viewModelScope.launch { _openDays.value = catchUpService.openDays() }
-    }
-
-    fun catchUp(date: LocalDate) {
-        viewModelScope.launch {
-            _message.value = when (val result = catchUpService.catchUp(date, _phrase.value)) {
-                is CatchUpResult.Resolved -> SettingsMessage.CaughtUp(result.date)
-                is CatchUpResult.Refused -> SettingsMessage.Failed(result.reason)
-            }
-            _openDays.value = catchUpService.openDays()
         }
     }
 

@@ -76,7 +76,6 @@ import com.example.eta.domain.stats.StatSection
 import com.example.eta.domain.stats.showsStat
 import com.example.eta.domain.stats.withStat
 import com.example.eta.domain.setup.WEEK
-import com.example.eta.domain.streak.CATCH_UP_PHRASE
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.LocalPointsVisible
 import com.example.eta.ui.components.EtaButtonStyle
@@ -155,9 +154,6 @@ fun SettingsScreen(
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
-    val openDays by viewModel.openDays.collectAsStateWithLifecycle()
-    val phrase by viewModel.phrase.collectAsStateWithLifecycle()
-    val phraseAccepted by viewModel.phraseAccepted.collectAsStateWithLifecycle()
     val alarms by viewModel.alarms.collectAsStateWithLifecycle()
     val morningSteps by viewModel.morningSteps.collectAsStateWithLifecycle()
     val morningRoutineOn by viewModel.morningRoutineOn.collectAsStateWithLifecycle()
@@ -265,14 +261,6 @@ fun SettingsScreen(
                         onImport = { importLauncher.launch(arrayOf("application/zip", "*/*")) },
                     )
 
-                    SettingsPage.CATCH_UP -> CatchUpBox(
-                        openDays = openDays,
-                        phrase = phrase,
-                        unlocked = phraseAccepted,
-                        onPhraseChange = viewModel::setPhrase,
-                        onCatchUp = viewModel::catchUp,
-                    )
-
                     SettingsPage.TUTORIAL -> onStartTutorial?.let { TutorialBox(onStart = it) }
                     SettingsPage.DEBUG -> onDebugReset?.let { DebugBox(onReset = it) }
 
@@ -374,7 +362,6 @@ private enum class SettingsPage(val title: String, val section: SettingsSection)
     ALARMS("Alarme", SettingsSection.APP),
     CALENDAR("Google Kalender", SettingsSection.APP),
     DATA("Deine Daten", SettingsSection.APP),
-    CATCH_UP("Offene Tage", SettingsSection.APP),
 
     SLEEP("Schlaf und Morgen", SettingsSection.SETUP),
     WAKE("Weckruf", SettingsSection.SETUP),
@@ -443,7 +430,7 @@ private fun SettingsMenu(
             rows.forEach { entry ->
                 MenuRow(title = entry.title, onClick = { onOpen(entry) })
                 // Beside the other thing that is about days rather than answers.
-                if (entry == SettingsPage.CATCH_UP) {
+                if (entry == SettingsPage.DATA) {
                     MenuRow(title = "Urlaubsmodus", onClick = onOpenVacation)
                 }
             }
@@ -1498,87 +1485,6 @@ private fun DataBox(onExport: () -> Unit, onImport: () -> Unit) {
     }
 }
 
-/**
- * Making up a day the evening never settled.
- *
- * A skipped day costs the streak and its points, and that consequence *is* the
- * mechanic — so this is not a convenience. It exists for the one case the user
- * named: the app or the phone got in the way. Typing the phrase out in full is
- * friction on purpose; a checkbox would be clicked past without thinking.
- */
-@Composable
-private fun CatchUpBox(
-    openDays: List<LocalDate>,
-    phrase: String,
-    unlocked: Boolean,
-    onPhraseChange: (String) -> Unit,
-    onCatchUp: (LocalDate) -> Unit,
-) {
-    if (openDays.isEmpty()) return
-
-    EtaSurface(
-        modifier = Modifier.fillMaxWidth(),
-        borderColor = EtaTheme.colors.warning,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
-            EtaText(text = "Offene Tage", style = EtaTheme.typography.heading)
-            EtaText(
-                text = "${openDays.size} ältere Tage wurden nie abgerechnet. Das kostet die Serie" +
-                    (if (LocalPointsVisible.current) " und die Punkte dieser Tage" else "") +
-                    " — so ist es gedacht. Die letzten sieben Tage holst du direkt auf dem " +
-                    "Startbildschirm nach. Ältere nachtragen ist nur vorgesehen, wenn technische " +
-                    "Gründe im Weg standen.",
-                style = EtaTheme.typography.caption,
-                color = EtaTheme.colors.textMuted,
-            )
-
-            EtaField(
-                label = "Zum Freischalten »$CATCH_UP_PHRASE« eingeben",
-            ) {
-                EtaTextField(
-                    value = phrase,
-                    onValueChange = onPhraseChange,
-                    placeholder = CATCH_UP_PHRASE,
-                )
-            }
-
-            // The list stays folded until the phrase is typed. It can run to
-            // thirty rows, none of which can be acted on before then — unfolded,
-            // it simply pushed the rest of the settings tab off the screen. The
-            // count above still says the days are there; only the rows wait.
-            if (unlocked) {
-                openDays.forEach { date ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        EtaText(
-                            text = date.formatLong(),
-                            style = EtaTheme.typography.body,
-                            modifier = Modifier.weight(1f),
-                        )
-                        EtaButton(
-                            text = "Nachtragen",
-                            style = EtaButtonStyle.Secondary,
-                            onClick = { onCatchUp(date) },
-                        )
-                    }
-                }
-
-                EtaText(
-                    text = "Nachgetragen wird die Ernte des Tages — Verträge nicht: die " +
-                        "werden am Tag selbst bezeugt, nicht eine Woche später.",
-                    style = EtaTheme.typography.caption,
-                    color = EtaTheme.colors.textMuted,
-                )
-            } else {
-                EtaText(
-                    text = "Die Liste erscheint, sobald der Satz vollständig dasteht.",
-                    style = EtaTheme.typography.caption,
-                    color = EtaTheme.colors.textMuted,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun MessageBox(message: SettingsMessage, onDismiss: () -> Unit) {
     val danger = message is SettingsMessage.Failed
@@ -1594,7 +1500,6 @@ private fun MessageBox(message: SettingsMessage, onDismiss: () -> Unit) {
                         SettingsMessage.Saved -> "Einrichtung gesichert."
                         is SettingsMessage.Exported -> "Daten gesichert."
                         is SettingsMessage.Imported -> "Daten eingelesen."
-                        is SettingsMessage.CaughtUp -> "Tag nachgetragen."
                         is SettingsMessage.Failed -> message.reason
                     },
                     style = EtaTheme.typography.bodyStrong,
@@ -1607,9 +1512,6 @@ private fun MessageBox(message: SettingsMessage, onDismiss: () -> Unit) {
                             "bestätigten Tag."
 
                     is SettingsMessage.Exported -> "${message.bytes / 1024} KB geschrieben."
-                    is SettingsMessage.CaughtUp ->
-                        "${message.date.formatLong()} zählt wieder für die Serie."
-
                     // Room still holds the old files open, so nothing on screen is
                     // from the restored data until the process starts over.
                     is SettingsMessage.Imported -> "Bitte Eta jetzt beenden und neu starten."
