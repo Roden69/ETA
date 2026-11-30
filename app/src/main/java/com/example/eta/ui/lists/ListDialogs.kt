@@ -179,7 +179,8 @@ fun ItemDetailDialog(
                 val at = it.toLocalDateTime(TimeZone.currentSystemDefault())
                 add("Deadline: ${at.date.formatLong()} ${at.time.formatClock()}")
             }
-            if (detail.isNotBlank()) add(detail)
+            // The list row's detail is often just the length, which the line above already says.
+            if (detail.isNotBlank() && detail != item.estimatedDuration?.formatShort()) add(detail)
         }
 
         EtaText(

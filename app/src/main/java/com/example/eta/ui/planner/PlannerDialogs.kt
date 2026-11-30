@@ -654,9 +654,11 @@ fun OverlapDialog(
         }
 
         val fitted = prompt.fitted
+        // A break is no ToDo: it is the break that gives way.
+        val fitLabel = if (prompt.pending is PendingPlacement.Break) "Pause anpassen" else "ToDo anpassen"
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
             EtaButton(
-                text = "ToDo anpassen",
+                text = fitLabel,
                 style = EtaButtonStyle.Secondary,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = fitted != null,

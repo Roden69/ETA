@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.repository.AddItemResult
+import com.example.eta.alarm.TaskStartCoordinator
 import com.example.eta.alarm.WakeAlarmCoordinator
 import com.example.eta.data.repository.ItemRepository
 import com.example.eta.data.repository.NightService
@@ -68,6 +69,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -318,6 +320,7 @@ class DayPlannerViewModel(
     pointsRepository: PointsRepository,
     private val nightService: NightService,
     private val wakeAlarmCoordinator: WakeAlarmCoordinator,
+    private val taskStartCoordinator: TaskStartCoordinator,
     private val day: PlannerDay = PlannerDay.TOMORROW,
     private val clock: Clock = Clock.System,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -347,6 +350,14 @@ class DayPlannerViewModel(
         // The phase materializes what it is about to plan. Idempotent, so opening
         // the planner twice costs nothing.
         viewModelScope.launch { scheduleMaintenance.topUpUntil(date) }
+        // Whatever changes the day — a drop, a move, "Vom Tag nehmen" — changes what rings
+        // next, so the alarm follows the plan at once instead of when the planner is left.
+        viewModelScope.launch {
+            planRepository.observeDay(date)
+                .map { entries -> entries.map { it.block } }
+                .distinctUntilChanged()
+                .collect { taskStartCoordinator.reschedule() }
+        }
     }
 
     /**

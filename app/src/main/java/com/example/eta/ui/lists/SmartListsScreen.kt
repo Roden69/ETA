@@ -654,7 +654,7 @@ private fun blockDetail(entry: BlockWithItem): String = buildString {
     append(" · ")
     append(entry.block.effectiveDuration.formatShort())
     if (entry.block.isCompleted) append(" · erledigt")
-    if (entry.block.isDiscarded) append(" · ausgefallen")
+    if (entry.block.isDiscarded) append(" · abgesagt")
 }
 
 /**
@@ -856,6 +856,7 @@ private fun ItemLine(
             }
         }
         if (detail.isNotEmpty()) {
+            Spacer(Modifier.size(EtaTheme.spacing.sm))
             EtaText(text = detail, style = EtaTheme.typography.caption, color = detailColor)
         }
     }
@@ -891,7 +892,7 @@ private fun BlockLine(entry: BlockWithItem, onOpen: () -> Unit = {}) {
             text = buildString {
                 append(entry.block.start.formatClock())
                 if (entry.block.isCompleted) append(" · erledigt")
-                if (entry.block.isDiscarded) append(" · ausgefallen")
+                if (entry.block.isDiscarded) append(" · abgesagt")
             },
             style = EtaTheme.typography.caption,
             color = EtaTheme.colors.textMuted,

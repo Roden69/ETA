@@ -129,6 +129,7 @@ internal fun plannerViewModelFactory(
                 pointsRepository = container.pointsRepository,
                 nightService = container.nightService,
                 wakeAlarmCoordinator = container.wakeAlarmCoordinator,
+                taskStartCoordinator = container.taskStartCoordinator,
                 day = day,
                 clock = container.clock,
                 timeZone = container.timeZone,

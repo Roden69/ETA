@@ -68,6 +68,13 @@ import com.example.eta.ui.theme.colorOf
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.minutes
 
+/**
+ * The length of the stretch a block really shows: a block that runs on past midnight is cut
+ * at the end of the day, and its label must say the length it is drawn with, not the one it
+ * was asked for.
+ */
+private fun PlannedBlock.shownDuration() = (endMinute() - startMinute()).minutes
+
 /** One hour of the day. Tall enough that a 15-minute block is still a target. */
 val HOUR_HEIGHT: Dp = 64.dp
 
@@ -227,6 +234,8 @@ fun DayTimeline(
                         val bottom = pressed.maxBy { it.position.y }
                         if (!resolved) {
                             resolved = true
+                            // A resize is not a read: the label it was opened for goes.
+                            selectedId = null
                             target = pinchTarget(
                                 draft = currentDraft,
                                 blocks = if (currentResized != null) {
@@ -259,8 +268,9 @@ fun DayTimeline(
             // One finger held on a stretch nothing stands on. A block consumes
             // the press that lands on it, so this only ever hears the others.
             .pointerInput(onEmptyLongPress != null || onSleepLongPress != null, minutePx) {
-                if (onEmptyLongPress == null && onSleepLongPress == null) return@pointerInput
                 detectTapGestures(
+                    // A tap on bare ground is the way to let the label of the tapped block go.
+                    onTap = { selectedId = null },
                     onLongPress = { offset ->
                         val minute = (offset.y / minutePx).toInt().coerceIn(0, MINUTES_PER_DAY - 1)
                         val onNight = currentSleepLongPress
@@ -306,10 +316,15 @@ fun DayTimeline(
                 onTap = {
                     selectedId = if (selectedId == entry.block.id) null else entry.block.id
                 },
-                onLongPress = { minute -> onBlockLongPress(entry, minute) },
+                onLongPress = { minute ->
+                    selectedId = null
+                    onBlockLongPress(entry, minute)
+                },
                 autoScrollPx = autoScrollPx,
                 onDragPointer = onDragPointer,
                 onDragPreview = { minute ->
+                    // Moving is not reading either: the label goes as the block starts to travel.
+                    if (minute != null) selectedId = null
                     movingId = if (minute == null) null else entry.block.id
                     movingMinute = minute
                 },
@@ -482,7 +497,7 @@ private fun NameBubble(
                         append(" – ")
                         append(minuteToLocalTime(block.endMinute()).formatClock())
                         append(" · ")
-                        append(block.effectiveDuration.formatShort())
+                        append(block.shownDuration().formatShort())
                         if (block.isDiscarded) append(" · abgesagt")
                         else if (block.isCompleted) append(" · erledigt")
                     },
@@ -910,7 +925,7 @@ private fun TimelineBlock(
                             if (resized != null) {
                                 (shownEnd - shownStart).minutes.formatShort()
                             } else {
-                                block.effectiveDuration.formatShort()
+                                block.shownDuration().formatShort()
                             },
                         )
                         stepCount?.let { append(" · $it") }
