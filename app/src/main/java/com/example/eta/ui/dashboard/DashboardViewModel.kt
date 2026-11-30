@@ -280,7 +280,13 @@ class DashboardViewModel(
     }.combine(phaseStatus()) { state, phase ->
         state.copy(phase = phase)
     }.combine(planRepository.observeSettledDates()) { state, settled ->
-        state.copy(streak = streakOf(settled.toSet(), today))
+        // Once the evening has booked today, nothing is "waiting to be credited" any more.
+        val booked = today in settled
+        state.copy(
+            streak = streakOf(settled.toSet(), today),
+            pendingHarvest = if (booked) 0.0 else state.pendingHarvest,
+            plannedYield = if (booked) 0.0 else state.plannedYield,
+        )
     }.combine(contractRepository.observeAll()) { state, contracts ->
         // Combined separately rather than as a sixth source: combine is typed only
         // up to five, and folding it in keeps the state assembly readable.
