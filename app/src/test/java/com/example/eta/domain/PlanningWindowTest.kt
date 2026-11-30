@@ -13,54 +13,53 @@ import org.junit.Test
 class PlanningWindowTest {
 
     @Test
-    fun `the window runs from today through the day before the next planning day`() {
+    fun `the window runs from today through the next planning day`() {
         // Sunday planned on Sunday: the next planning day is a week away, so the
-        // window is the seven days this Sunday opens — Sunday to Saturday.
+        // window reaches the Sunday that ends the planned week.
         assertEquals(
-            DateWindow(LocalDate(2026, 10, 18), LocalDate(2026, 10, 24)),
+            DateWindow(LocalDate(2026, 10, 18), LocalDate(2026, 10, 25)),
             planningWindow(LocalDate(2026, 10, 18), DayOfWeek.SUNDAY),
         )
     }
 
     @Test
-    fun `a planning made the day before the planning day stops on the day before the next one`() {
+    fun `a planning made the day before the planning day ends on that planning day`() {
         // Saturday with Sunday as planning day: the next Sunday is tomorrow, so
-        // the window is today alone. Nothing of the coming week leaks in.
+        // the window is Saturday and Sunday.
         assertEquals(
-            DateWindow(LocalDate(2026, 10, 17), LocalDate(2026, 10, 17)),
+            DateWindow(LocalDate(2026, 10, 17), LocalDate(2026, 10, 18)),
             planningWindow(LocalDate(2026, 10, 17), DayOfWeek.SUNDAY),
         )
     }
 
     @Test
-    fun `a Monday with Sunday as planning day reads Monday to Saturday`() {
+    fun `a Monday with Sunday as planning day reads Monday to Sunday`() {
         assertEquals(
-            DateWindow(LocalDate(2026, 10, 19), LocalDate(2026, 10, 24)),
+            DateWindow(LocalDate(2026, 10, 19), LocalDate(2026, 10, 25)),
             planningWindow(LocalDate(2026, 10, 19), DayOfWeek.SUNDAY),
         )
     }
 
     @Test
     fun `a planning day itself is not its own next planning day`() {
-        // Thursday with Thursday as planning day: the window is the seven days
-        // from today, Thursday included, ending on the Wednesday before next week's
-        // planning. Never the Thursday a week on.
+        // Thursday with Thursday as planning day: the window runs from today to the
+        // Thursday a week on, which is where the planned week ends. Never the day after.
         val window = planningWindow(LocalDate(2026, 10, 22), DayOfWeek.THURSDAY)
         assertEquals(LocalDate(2026, 10, 22), window.from)
-        assertEquals(LocalDate(2026, 10, 28), window.to)
-        assertFalse(LocalDate(2026, 10, 29) in window)
+        assertEquals(LocalDate(2026, 10, 29), window.to)
+        assertFalse(LocalDate(2026, 10, 30) in window)
     }
 
     @Test
-    fun `the window always spans between one and seven days`() {
+    fun `the window always spans between two and eight days and ends on a planning day`() {
         var day = LocalDate(2026, 10, 1)
         repeat(60) {
             for (planningDay in DayOfWeek.entries) {
                 val window = planningWindow(day, planningDay)
                 val length = (window.to.toEpochDays() - window.from.toEpochDays()) + 1
-                assertTrue("$day / $planningDay gave $length days", length in 1..7)
+                assertTrue("$day / $planningDay gave $length days", length in 2..8)
                 assertTrue(day in window)
-                assertEquals(planningDay, window.to.plusOneDay().dayOfWeek)
+                assertEquals(planningDay, window.to.dayOfWeek)
             }
             day = LocalDate.fromEpochDays(day.toEpochDays() + 1)
         }
@@ -73,6 +72,4 @@ class PlanningWindowTest {
         assertTrue(LocalDate(2026, 10, 24) in window)
         assertFalse(LocalDate(2026, 10, 25) in window)
     }
-
-    private fun LocalDate.plusOneDay() = LocalDate.fromEpochDays(toEpochDays() + 1)
 }

@@ -185,9 +185,10 @@ shows a sentence.
 ### Background refresh, time blockers, series and conflicts (#15, #16, #17, #32, #33, #34)
 
 - **The planning window** (`domain/calendar/PlanningWindow.kt`, `planningWindow`) is
-  today through the day before the next weekly planning day, both included; the
-  next planning day is the first one strictly after today, so on the planning day
-  itself the window covers the seven days it opens. The week planning and "Woche
+  today through the next weekly planning day, both included; the next planning day
+  is the first one strictly after today, so on the planning day itself the window
+  covers the week it opens, ending on the Sunday that closes it (the week planner's
+  own week). The week planning and "Woche
   ergänzen" read exactly this window and show its dates. Dated appointments are
   only ever read into it, never moved.
 - **Background refresh** (`alarm/CalendarRefreshAlarm.kt`): one chained
@@ -201,8 +202,7 @@ shows a sentence.
   so a slow network cannot end the chain. Disconnecting cancels alarm and intent;
   the sandbox never arms one. `CalendarRefreshService.run` refreshes the planning
   window and swallows consent/network failures (no Activity to ask). On the
-  planning day the window ends the day before the next one; that day's own
-  appointments come in through the evening's calendar step for tomorrow.
+  planning day the window ends on the next one.
 - **New clashes are announced once** (`domain/calendar/CalendarClashes.kt`,
   `pendingClashes`): an undecided appointment that lands on planned time gets one
   low-importance notification on its own soundless channel `calendar_conflicts`
