@@ -401,8 +401,8 @@ val QUICKSTART_STEPS: List<TutorialStep> = listOf(
         title = "Hervorragend!",
         text = { facts ->
             if (facts.mailMadeUp) {
-                "»Nachholen von Mail versenden« liegt jetzt in deiner Sammelliste — " +
-                    "dazu gleich mehr. Tippe im Fenster auf »Weiter«."
+                "»Mail versenden« liegt jetzt in deiner Wochenliste und kann morgen " +
+                    "geplant werden. Tippe im Fenster auf »Weiter«."
             } else {
                 "Damit ist jede Aufgabe des Tages beantwortet. Tippe im Fenster auf »Weiter«."
             }
@@ -752,7 +752,7 @@ fun tutorialFacts(
         mailMadeUp = mail?.makeUpItemId != null,
         mailExcused = mail?.isExcused == true,
         daySettled = daySettled,
-        weekGoals = week.count { it.type == ItemType.TODO },
+        weekGoals = week.count { it.type == ItemType.TODO && it.id != TUTORIAL_MAIL_ID },
         plannedTomorrow = tomorrow.any { it.block.isHandPlaced },
         growthTasks = growthTasks,
         contracts = contracts,

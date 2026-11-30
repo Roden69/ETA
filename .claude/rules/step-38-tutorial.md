@@ -84,11 +84,11 @@ before midnight, which is exactly when a new app gets tried.
   the housekeeping from Saturday morning to 17:15. The afternoon's work is a second
   item of the same name, an item having one occurrence a day. `TutorialTest` runs
   the week from every weekday and pins that nothing overlaps.
-- **All the example's tasks are standing tasks**, and the mail has to be: the
-  evening offers "Nachholen" only for a dropped *recurring* occurrence — a dropped
-  ToDo goes back to the Sammelliste and is asked nothing. So it is a weekly mail on
-  whatever weekday the tutorial runs, and the others are daily, which also puts
-  them on tomorrow for the planner to plan around.
+- **All the example's tasks but the mail are standing tasks.** The mail is a one-off
+  ToDo with its one block laid by hand (`tutorialMailBlock`): the evening offers
+  "Nachholen" for a dropped ToDo and not for a standing task, and that question is the
+  lesson. Its week-list card is not counted among `weekGoals`. The others are daily,
+  which also puts them on tomorrow for the planner to plan around.
 - **The evening ticks off everything but the mail** — `TutorialFacts.othersOpen`,
   not a list of ids, since the day's length now depends on the weekday.
 - **The day settles in the user's favour**, pinned in `TutorialTest`. With only
