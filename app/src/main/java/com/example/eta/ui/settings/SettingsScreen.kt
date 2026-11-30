@@ -1,5 +1,7 @@
 package com.example.eta.ui.settings
 
+import android.net.Uri
+import com.example.eta.ui.components.ConfirmDialog
 import com.example.eta.domain.tutorial.TutorialId
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.key
@@ -166,9 +168,11 @@ fun SettingsScreen(
         contract = ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri -> uri?.let(viewModel::export) }
 
+    // The file is only picked here: it is read once the user has confirmed the replacement.
+    var pendingImport by rememberSaveable { mutableStateOf<Uri?>(null) }
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let(viewModel::import) }
+    ) { uri -> pendingImport = uri }
 
     val dirty by viewModel.dirty.collectAsStateWithLifecycle()
 
@@ -218,6 +222,20 @@ fun SettingsScreen(
                 }
 
                 message?.let { MessageBox(it, viewModel::dismissMessage) }
+                pendingImport?.let { uri ->
+                    ConfirmDialog(
+                        title = "Daten wiederherstellen?",
+                        message = "Alle aktuellen Daten in Eta werden durch den Inhalt dieser Sicherung " +
+                            "ersetzt. Was jetzt in der App steht, ist danach weg und lässt sich nicht " +
+                            "zurückholen.",
+                        confirm = "Ersetzen",
+                        onDismiss = { pendingImport = null },
+                        onConfirm = {
+                            pendingImport = null
+                            viewModel.import(uri)
+                        },
+                    )
+                }
 
                 when (page) {
                     null -> SettingsMenu(
