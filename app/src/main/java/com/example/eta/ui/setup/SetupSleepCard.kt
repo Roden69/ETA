@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import com.example.eta.domain.setup.NightTimes
 import com.example.eta.domain.setup.RoutineSetup
@@ -25,6 +27,7 @@ import com.example.eta.ui.format.formatWeekdays
 import com.example.eta.ui.theme.EtaTheme
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+import kotlinx.coroutines.delay
 
 /**
  * When the user sleeps on a weekday and at the weekend — the first page's part of
@@ -94,10 +97,19 @@ private fun NightFields(
     onChange: (sleep: LocalTime, wake: LocalTime) -> Unit,
 ) {
     // The two hours cannot be the same: that would be no night, or a whole day of it.
+    // The picker reports a pick, never a cancel, so the notice cannot wait for the next
+    // valid pick to clear it: it fades after a few seconds.
     var notice by remember { mutableStateOf(false) }
+    var rejections by remember { mutableIntStateOf(0) }
     fun change(sleep: LocalTime, wake: LocalTime) {
         notice = sleep == wake
-        if (!notice) onChange(sleep, wake)
+        if (notice) rejections++ else onChange(sleep, wake)
+    }
+    LaunchedEffect(rejections) {
+        if (rejections > 0) {
+            delay(4_000)
+            notice = false
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {

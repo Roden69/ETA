@@ -2,6 +2,7 @@ package com.example.eta.ui.root
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Context
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.eta.data.repository.WeekScope
@@ -654,11 +656,17 @@ private enum class AppFlow {
     Evening,
 }
 
+private const val NOTIFICATION_ASKED = "notificationPermissionAsked"
+
 /**
  * Asks for the notification permission once, on the versions that have one.
  *
  * Refusing costs the reminder, not the mechanism: the alarm still fires and still
  * reschedules itself, it just has nothing to show.
+ *
+ * "Asked" lives in SharedPreferences, not in the composition: a rotation recreates
+ * the Activity and runs this again. It is set before the request, so a recreation
+ * while the system dialog is open does not ask twice either.
  */
 @Composable
 private fun NotificationPermission() {
@@ -669,6 +677,7 @@ private fun NotificationPermission() {
         onResult = {},
     )
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("notifications", Context.MODE_PRIVATE) }
 
     LaunchedEffect(Unit) {
         val granted = ContextCompat.checkSelfPermission(
@@ -676,7 +685,10 @@ private fun NotificationPermission() {
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
 
-        if (!granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (!granted && !prefs.getBoolean(NOTIFICATION_ASKED, false)) {
+            prefs.edit { putBoolean(NOTIFICATION_ASKED, true) }
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 }
 
