@@ -484,7 +484,9 @@ private fun PlanStep(
         )
         ItemColumn(
             title = "Diese Woche",
-            items = state.weekList,
+            // An open goal of the last week is already listed under "Offen aus der letzten
+            // Woche"; showing it in both columns made one card look like two.
+            items = state.weekList.filter { goal -> state.unfinished.none { it.id == goal.id } },
             emptyHint = "Noch nichts vorgenommen.",
             modifier = Modifier.weight(1f),
             onPick = { item ->
