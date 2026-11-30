@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -83,6 +85,10 @@ import kotlinx.datetime.LocalDate
 
 /** The hour the timetable opens on: early enough that the morning is in sight. */
 private const val OPENING_HOUR = 6.5f
+
+/** Below this window height (dp) the phone is on its side: the header gets [COMPACT_HEADER_MAX]. */
+private const val COMPACT_HEIGHT_DP = 500
+private val COMPACT_HEADER_MAX = 150.dp
 
 /**
  * The "Woche" page of the dashboard: one weekday at a time, drawn as a
@@ -157,75 +163,87 @@ fun WeekTabScreen(
     // What a long press on the night asked about — see [NightTarget].
     var editingNight by remember { mutableStateOf<NightTarget?>(null) }
 
+    val compact = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
+
     Column(modifier = modifier.fillMaxSize()) {
         header?.invoke()
-        Row(
+        // In a short window (a phone on its side) the header takes most of the height and
+        // leaves the timetable a sliver, so it gets a cap and scrolls within it.
+        val headerScroll = rememberScrollState()
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = EtaTheme.spacing.lg, end = EtaTheme.spacing.lg, top = EtaTheme.spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md),
+                .then(if (compact) Modifier.heightIn(max = COMPACT_HEADER_MAX) else Modifier)
+                .verticalScroll(headerScroll),
         ) {
-            WeekViewSwitch(selected = view, only = onlyView, onSelect = { viewName = it.name })
-            InfoButton(onClick = { showInfo = true })
-            Spacer(Modifier.weight(1f))
-            LockButton(unlocked = unlocked, onClick = { unlocked = !unlocked })
-        }
-
-        WeekdayStrip(
-            selected = day,
-            today = state.today.dayOfWeek.takeIf { view == WeekView.CURRENT },
-            onSelect = { chosen -> scope.launch { pagerState.animateScrollToPage(WEEK.indexOf(chosen)) } },
-        )
-
-        if (view == WeekView.GENERAL) {
             Row(
-                modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = EtaTheme.spacing.lg, end = EtaTheme.spacing.lg, top = EtaTheme.spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md),
             ) {
-                EtaCheckbox(checked = appointments, onCheckedChange = { appointments = it })
-                Spacer(Modifier.size(EtaTheme.spacing.sm))
+                WeekViewSwitch(selected = view, only = onlyView, onSelect = { viewName = it.name })
+                InfoButton(onClick = { showInfo = true })
+                Spacer(Modifier.weight(1f))
+                LockButton(unlocked = unlocked, onClick = { unlocked = !unlocked })
+            }
+
+            WeekdayStrip(
+                selected = day,
+                today = state.today.dayOfWeek.takeIf { view == WeekView.CURRENT },
+                onSelect = { chosen -> scope.launch { pagerState.animateScrollToPage(WEEK.indexOf(chosen)) } },
+            )
+
+            if (view == WeekView.GENERAL) {
+                Row(
+                    modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    EtaCheckbox(checked = appointments, onCheckedChange = { appointments = it })
+                    Spacer(Modifier.size(EtaTheme.spacing.sm))
+                    EtaText(
+                        text = "Termine anzeigen",
+                        style = EtaTheme.typography.caption,
+                        color = EtaTheme.colors.textSecondary,
+                    )
+                }
+            }
+
+            Column(Modifier.padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs)) {
                 EtaText(
-                    text = "Termine anzeigen",
+                    text = when (view) {
+                        WeekView.GENERAL -> day.formatLong()
+                        WeekView.CURRENT -> "${day.formatLong()}, ${state.dateOf(day).formatLong().substringAfter(", ")}"
+                    },
+                    style = EtaTheme.typography.heading,
+                )
+                EtaText(
+                    text = if (unlocked && view == WeekView.CURRENT) {
+                        "Entsperrt: wiederkehrende Tasks verschieben, mit zwei Fingern länger oder " +
+                            "kürzer ziehen. Geändert wird nur dieser eine Termin."
+                    } else if (unlocked) {
+                        "Entsperrt: wiederkehrende Tasks verschieben, mit zwei Fingern länger oder " +
+                            "kürzer ziehen. Geändert wird die Task selbst — alle künftigen Termine."
+                    } else {
+                        "Tippen zeigt den Namen, gedrückt halten bearbeitet. Leere Stelle gedrückt " +
+                            "halten: neue wiederkehrende Task."
+                    },
                     style = EtaTheme.typography.caption,
-                    color = EtaTheme.colors.textSecondary,
+                    color = if (unlocked) EtaTheme.colors.accent else EtaTheme.colors.textMuted,
                 )
             }
-        }
 
-        Column(Modifier.padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs)) {
-            EtaText(
-                text = when (view) {
-                    WeekView.GENERAL -> day.formatLong()
-                    WeekView.CURRENT -> "${day.formatLong()}, ${state.dateOf(day).formatLong().substringAfter(", ")}"
-                },
-                style = EtaTheme.typography.heading,
-            )
-            EtaText(
-                text = if (unlocked && view == WeekView.CURRENT) {
-                    "Entsperrt: wiederkehrende Tasks verschieben, mit zwei Fingern länger oder " +
-                        "kürzer ziehen. Geändert wird nur dieser eine Termin."
-                } else if (unlocked) {
-                    "Entsperrt: wiederkehrende Tasks verschieben, mit zwei Fingern länger oder " +
-                        "kürzer ziehen. Geändert wird die Task selbst — alle künftigen Termine."
-                } else {
-                    "Tippen zeigt den Namen, gedrückt halten bearbeitet. Leere Stelle gedrückt " +
-                        "halten: neue wiederkehrende Task."
-                },
-                style = EtaTheme.typography.caption,
-                color = if (unlocked) EtaTheme.colors.accent else EtaTheme.colors.textMuted,
+            // The colours this week shows, named: the legend for the timeline below.
+            WeekLegend(
+                entries = weekLegendEntries(
+                    blocks = WEEK.flatMap { shown(it) },
+                    sleep = WEEK.any { state.sleepOn(it, view).isNotEmpty() },
+                    pending = WEEK.flatMap { state.occupiedOn(it, view, appointments) },
+                ),
+                modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
             )
         }
-
-        // The colours this week shows, named: the legend for the timeline below.
-        WeekLegend(
-            entries = weekLegendEntries(
-                blocks = WEEK.flatMap { shown(it) },
-                sleep = WEEK.any { state.sleepOn(it, view).isNotEmpty() },
-                pending = WEEK.flatMap { state.occupiedOn(it, view, appointments) },
-            ),
-            modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
-        )
 
         HorizontalPager(
             state = pagerState,

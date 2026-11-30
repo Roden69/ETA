@@ -9,6 +9,8 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The looks the app can wear, chosen in the settings.
@@ -127,15 +129,44 @@ enum class TabStyle(val label: String) {
  * Three tokens move together, or the accent would sit on tokens tuned for
  * another colour: the accent itself, the wash behind accented things — the
  * accent thinned onto the palette's own surface, so it is right by day and by
- * night — and what is written **on** the accent, black or white by whichever
- * the colour is far enough from. Nothing else changes: the category colours,
+ * night — and what is written **on** the accent, the dark ink or white by
+ * whichever reads better ([onAccentFor]). Nothing else changes: the category colours,
  * the warnings and the launch screen are not the accent's.
  */
-fun EtaColors.withAccent(accent: Color): EtaColors = copy(
-    accent = accent,
-    accentSoft = accent.copy(alpha = 0.16f).compositeOver(surface),
-    onAccent = if (accent.luminance() > 0.45f) Color(0xFF14142B) else Color.White,
-)
+fun EtaColors.withAccent(accent: Color): EtaColors {
+    val fitted = accent.darkenedForLabel()
+    return copy(
+        accent = fitted,
+        accentSoft = fitted.copy(alpha = 0.16f).compositeOver(surface),
+        onAccent = onAccentFor(fitted),
+    )
+}
+
+/** WCAG 2 contrast ratio of two colours, from 1 to 21. */
+fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (max(la, lb) + 0.05f) / (min(la, lb) + 0.05f)
+}
+
+private val ON_ACCENT_INK = Color(0xFF14142B)
+
+/** The label colour that reads better on [accent]: the dark ink or white, by contrast ratio. */
+fun onAccentFor(accent: Color): Color =
+    if (contrastRatio(accent, ON_ACCENT_INK) >= contrastRatio(accent, Color.White)) ON_ACCENT_INK else Color.White
+
+/**
+ * The accent, darkened in steps until white label text reaches 4.5:1 when neither
+ * label colour does. Mid-tones (roughly luminance 0.18 to 0.21) fall between white
+ * and the dark ink, so the hue is kept and only the lightness moves.
+ */
+private fun Color.darkenedForLabel(): Color {
+    var c = this
+    while (contrastRatio(c, onAccentFor(c)) < 4.5f) {
+        c = Color(c.red * 0.98f, c.green * 0.98f, c.blue * 0.98f, c.alpha)
+    }
+    return c
+}
 
 /**
  * The accents offered as swatches, beside the free choice of a hue.
