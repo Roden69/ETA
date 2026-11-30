@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import com.example.eta.EtaApplication
 import com.example.eta.R
+import com.example.eta.domain.audio.SoundSlot
 import com.example.eta.data.repository.ReminderRepository
 import com.example.eta.data.repository.TaskReminderService
 import com.example.eta.domain.model.Reminder
@@ -93,7 +94,7 @@ class ReminderCoordinator(
     suspend fun onRing() {
         val due = repository.markDueAsFired(clock.now())
         if (due.isNotEmpty()) {
-            EtaSound.play(context, R.raw.notification)
+            EtaSound.play(context, SoundSlot.REMINDER)
             due.forEach { show(it) }
         }
         reschedule()

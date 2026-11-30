@@ -6,8 +6,10 @@ import android.content.Context
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Vibrator
-import com.example.eta.R
 import com.example.eta.domain.audio.AudioMode
+import com.example.eta.domain.audio.SoundChoice
+import com.example.eta.domain.audio.SoundSlot
+import com.example.eta.domain.audio.defaultChoice
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -137,8 +139,34 @@ class EtaSoundTest {
         assertTaskOutput(AudioMode.VIBRATE)
     }
 
+    @Test
+    fun `a chosen tone is kept per slot and the others keep their own`() {
+        EtaSound.setChoice(context, SoundSlot.TASK_START, SoundChoice.SystemDefault)
+
+        assertEquals(SoundChoice.SystemDefault, EtaSound.choice(context, SoundSlot.TASK_START))
+        assertEquals(SoundSlot.TASK_END.defaultChoice(), EtaSound.choice(context, SoundSlot.TASK_END))
+    }
+
+    @Test
+    fun `a custom tone whose file is gone still announces with the slot's own tone`() {
+        EtaSound.setChoice(context, SoundSlot.TASK_END, SoundChoice.Custom("weg.mp3"))
+
+        EtaSound.play(context, SoundSlot.TASK_END)
+
+        assertTrue("The fallback tone must start", players.any { it.isPlaying })
+    }
+
+    @Test
+    fun `a system tone that cannot be opened still announces with the slot's own tone`() {
+        EtaSound.setChoice(context, SoundSlot.REMINDER, SoundChoice.SystemDefault)
+
+        EtaSound.play(context, SoundSlot.REMINDER)
+
+        assertTrue("The fallback tone must start", players.any { it.isPlaying })
+    }
+
     private fun assertTaskOutput(expected: AudioMode) {
-        for (sound in listOf(R.raw.task_start, R.raw.task_end)) {
+        for (sound in listOf(SoundSlot.TASK_START, SoundSlot.TASK_END)) {
             vibrator.cancel()
             finishPlayers()
 

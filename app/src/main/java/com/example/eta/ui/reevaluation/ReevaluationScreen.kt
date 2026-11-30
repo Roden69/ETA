@@ -35,11 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.eta.R
 import com.example.eta.alarm.EtaSound
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.repository.RewardOutlook
 import com.example.eta.domain.model.REWARD_EPSILON
+import com.example.eta.domain.audio.SoundSlot
 import com.example.eta.domain.model.Stage
 import com.example.eta.domain.model.Reward
 import com.example.eta.ui.components.LocalPointsVisible
@@ -882,8 +882,8 @@ private fun RewardFillStep(outlook: RewardOutlook?, active: Boolean) {
  * One reward filling: its name, the bar, and the count running with it.
  *
  * The bar starts where the reward stands and runs to where tonight puts it, each
- * time the page comes to the front. `reward_fill` plays as it starts and
- * `reward_full` when it arrives at the end — placeholders, see [RewardSounds].
+ * time the page comes to the front. the fill tone plays as it starts and
+ * the full tone when it arrives at the end, see [RewardSounds].
  */
 @Composable
 private fun RewardBar(
@@ -970,18 +970,15 @@ private const val REWARD_FILL_PAUSE_MILLIS = 500
 private val REWARD_BAR_HEIGHT = 14.dp
 
 /**
- * The Belohn-o-mat's two sounds.
- *
- * **Placeholders**, as asked: files the app already ships, standing in until
- * the real ones exist. Swapping one in is a matter of copying it into `res/raw`
- * and naming it here.
+ * The Belohn-o-mat's two sounds, borrowed from the slots the user already tuned: the
+ * reminder tone while the bar runs and the work-phase tone when a reward is full.
  */
 private object RewardSounds {
     /** While the bar runs. */
-    val FILL = R.raw.notification
+    val FILL = SoundSlot.REMINDER
 
     /** When a reward is earned in full. */
-    val FULL = R.raw.pom_work_start
+    val FULL = SoundSlot.POMODORO_WORK
 }
 
 @Composable
