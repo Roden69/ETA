@@ -51,4 +51,11 @@ class FormattingTest {
         assertEquals("2.5", formatPoints(2.5))
         assertEquals("-1.5", formatPoints(-1.5))
     }
+
+    @Test
+    fun `points round half away from zero on both sides`() {
+        assertEquals("2.3", formatPoints(2.25))
+        assertEquals("-2.3", formatPoints(-2.25))
+        assertEquals("0", formatPoints(-0.04))
+    }
 }

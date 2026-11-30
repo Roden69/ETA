@@ -52,6 +52,8 @@ internal fun RewardEditDialog(
     onBind: () -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
+    /** Why the last save was refused, if it was. */
+    nameError: String?,
 ) {
     val bound = groups.filter { group -> group.ids.any { it in draft.itemIds } }
         .map { it.representative.name }
@@ -97,14 +99,13 @@ internal fun RewardEditDialog(
             )
         }
 
+        nameError?.let { message ->
+            EtaText(text = message, style = EtaTheme.typography.caption, color = EtaTheme.colors.danger)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
             EtaButton(text = "Abbrechen", style = EtaButtonStyle.Secondary, onClick = onDismiss)
             Spacer(Modifier.weight(1f))
-            EtaButton(
-                text = "Erstellen",
-                enabled = draft.name.isNotBlank(),
-                onClick = onSave,
-            )
+            EtaButton(text = "Erstellen", onClick = onSave)
         }
     }
 }

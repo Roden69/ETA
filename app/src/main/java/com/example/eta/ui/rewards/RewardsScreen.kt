@@ -78,6 +78,7 @@ fun RewardsScreen(viewModel: RewardsViewModel) {
     // dialog is a window on top of a window.
     var draft by remember { mutableStateOf<RewardDraft?>(null) }
     var stage by remember { mutableStateOf(EditorStage.REWARD) }
+    var nameError by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
     val archive = rememberFold("rewards.redeemed")
 
@@ -151,13 +152,25 @@ fun RewardsScreen(viewModel: RewardsViewModel) {
             EditorStage.REWARD -> RewardEditDialog(
                 draft = current,
                 groups = state.groups,
-                onChange = { draft = it },
-                onBind = { stage = EditorStage.BINDING },
-                onDismiss = { draft = null },
-                onSave = {
-                    viewModel.create(current.name.trim(), current.cost, current.itemIds)
-                    draft = null
+                onChange = {
+                    draft = it
+                    nameError = null
                 },
+                onBind = { stage = EditorStage.BINDING },
+                onDismiss = {
+                    draft = null
+                    nameError = null
+                },
+                onSave = {
+                    when (viewModel.create(current.name.trim(), current.cost, current.itemIds)) {
+                        RewardCreateResult.Created -> {
+                            draft = null
+                            nameError = null
+                        }
+                        RewardCreateResult.NameMissing -> nameError = "Eine Belohnung braucht einen Namen."
+                    }
+                },
+                nameError = nameError,
             )
 
             EditorStage.BINDING -> BindingDialog(
