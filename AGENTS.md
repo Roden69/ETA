@@ -325,8 +325,16 @@ Never "repair" a migration by deleting or recreating a user database.
   `Erbsenherr/Eta_productivity_application`, fetch only.
 - One topic branch per subject (`feat/`, `chore/`, `docs/`, `test/`, `ci/`),
   integrated through `dev/*` branches or PRs; never commit directly on `main`.
-  Subjects are imperative sentence case (`Test every Room migration against
-  exported schemas`); docs-only commits use `docs: …`.
+- **Commit subjects** are Conventional Commits with sentence-case descriptions:
+  `type(scope): Imperative sentence`, no final period, at most 72 characters
+  (`feat(planner): Show a now-line`). Types: `feat`, `fix`, `perf`, `refactor`,
+  `docs`, `test`, `build`, `ci`, `chore`, `revert`; `!` or a `BREAKING CHANGE:`
+  line marks what needs a word before updating. The GitHub release is written
+  from them (`scripts/release_notes.py`), so a `feat` or `fix` subject is a line
+  users read. A final paragraph `Release-Note: <German sentence>` replaces the
+  subject in the notes, `Release-Note: skip` keeps a commit out. Details:
+  [`docs/workflow.md`](docs/workflow.md). Merge commits are exempt; commits
+  from before the convention are listed under "Weitere Änderungen".
 - PRs cover one subject, ship the matching `.claude/rules` note and fill
   [`.github/pull_request_template.md`](.github/pull_request_template.md) (German):
   documentation review per mapped topic and only verification actually run.

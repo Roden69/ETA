@@ -19,3 +19,4 @@ Nenne ausschließlich ausgeführte Befehle und beobachtete Ergebnisse. Trenne au
 - [ ] Die für diese Änderung relevanten Prüfungen wurden ausgeführt.
 - [ ] Bei Dokumentationsänderungen sind Quellenprüfung, Werkzeugtests und Website-Build erfolgreich.
 - [ ] Bei Änderungen an Android-Oberfläche, Alarmen oder Systemintegration wurde der betroffene Ablauf auf einem physischen Gerät geprüft.
+- [ ] Die Commit-Betreffs folgen `type(scope): Beschreibung`; was Nutzer merken, steht als `feat` oder `fix` (gegebenenfalls mit `Release-Note:` auf Deutsch) im Verlauf, siehe [Commit-Nachrichten und Release Notes](../docs/workflow.md#commit-nachrichten-und-release-notes).
