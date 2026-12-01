@@ -80,7 +80,7 @@ fun ConcretizeScreen(
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
             Column {
-                EtaText(text = "Quick-Adds ausfüllen", style = EtaTheme.typography.title)
+                EtaText(text = "Quick-Adds ausfüllen", style = EtaTheme.typography.display)
                 EtaText(
                     text = "Ohne Kategorie, Priorität und Dauer lässt sich ein ToDo nicht " +
                         "verplanen — der Revolver bietet nur fertige Karten an. " +

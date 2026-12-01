@@ -275,12 +275,12 @@ private fun EtaChoiceRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (selected) EtaTheme.colors.accentSoft else EtaTheme.colors.surface,
+                color = if (selected) EtaTheme.colors.accentSoft else EtaTheme.colors.inset,
                 shape = shape,
             )
             .border(
                 width = 1.dp,
-                color = if (selected) EtaTheme.colors.accent else EtaTheme.colors.border,
+                color = if (selected) EtaTheme.colors.accent else EtaTheme.colors.panelEdge,
                 shape = shape,
             )
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
@@ -347,13 +347,13 @@ fun EtaWeekdayPicker(
                         color = if (isSelected) {
                             EtaTheme.colors.accent
                         } else {
-                            EtaTheme.colors.surface
+                            EtaTheme.colors.inset
                         },
                         shape = EtaTheme.shapes.small,
                     )
                     .border(
                         width = 1.dp,
-                        color = if (isSelected) EtaTheme.colors.accent else EtaTheme.colors.border,
+                        color = if (isSelected) EtaTheme.colors.accent else EtaTheme.colors.panelEdge,
                         shape = EtaTheme.shapes.small,
                     )
                     .clickable(

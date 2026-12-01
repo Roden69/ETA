@@ -70,6 +70,7 @@ internal fun DesignChoice.heroColors(systemDark: Boolean): EtaColors {
     return other.copy(
         background = base.hero,
         surface = base.hero,
+        inset = lerp(base.hero, base.onHero, 0.12f),
         surfaceRaised = lerp(base.hero, base.onHero, 0.08f),
         border = base.onHeroMuted.copy(alpha = 0.35f).compositeOver(base.hero),
         panelEdge = Color.Transparent,

@@ -15,6 +15,12 @@ import androidx.compose.ui.graphics.Color
 data class EtaColors(
     val background: Color,
     val surface: Color,
+    /**
+     * The tone of a control sitting on a panel — a secondary button, a text field,
+     * an unchosen option. Separated from the panel by tone alone in the ETA design;
+     * legacy keeps its outline ([panelEdge]) and has no tone to spare.
+     */
+    val inset: Color,
     val surfaceRaised: Color,
     val border: Color,
     /**
@@ -88,6 +94,7 @@ data class EtaColors(
 val LegacyLightColors = EtaColors(
     background = Color(0xFFFAFAF8),
     surface = Color(0xFFFFFFFF),
+    inset = Color(0xFFFFFFFF),
     surfaceRaised = Color(0xFFFFFFFF),
     border = Color(0xFFE4E2DD),
     panelEdge = Color(0xFFE4E2DD),
@@ -118,6 +125,7 @@ val LegacyLightColors = EtaColors(
 val LegacyDarkColors = EtaColors(
     background = Color(0xFF111113),
     surface = Color(0xFF1B1B1F),
+    inset = Color(0xFF1B1B1F),
     surfaceRaised = Color(0xFF232329),
     border = Color(0xFF4A4A55),
     panelEdge = Color(0xFF4A4A55),
@@ -166,6 +174,7 @@ val EtaBrandRed = Color(0xFFE5322D)
 val EtaDayColors = EtaColors(
     background = Color(0xFFE8EBEF),
     surface = Color(0xFFF5F6F8),
+    inset = Color(0xFFEBEEF2),
     surfaceRaised = Color(0xFFFFFFFF),
     border = Color(0xFFD3D8DF),
     panelEdge = Color.Transparent,
@@ -204,6 +213,7 @@ val EtaDayColors = EtaColors(
 val EtaNightColors = EtaColors(
     background = Color(0xFF0B0E12),
     surface = Color(0xFF12161C),
+    inset = Color(0xFF222A33),
     surfaceRaised = Color(0xFF1A2028),
     border = Color(0xFF262E38),
     panelEdge = Color.Transparent,

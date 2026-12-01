@@ -73,7 +73,7 @@ fun CalendarStepScreen(
                 verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
             ) {
                 Column {
-                    EtaText(text = "Neue Termine", style = EtaTheme.typography.title)
+                    EtaText(text = "Neue Termine", style = EtaTheme.typography.display)
                     EtaText(
                         text = "Für ${viewModel.to.formatLong()}",
                         style = EtaTheme.typography.caption,

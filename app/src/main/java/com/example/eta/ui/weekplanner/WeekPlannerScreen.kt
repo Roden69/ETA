@@ -585,7 +585,7 @@ private fun UnfinishedGoals(
 private fun BudgetBox(budget: WeekBudget) {
     EtaSurface(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = if (budget.overbooked) EtaTheme.colors.danger else EtaTheme.colors.border,
+        borderColor = if (budget.overbooked) EtaTheme.colors.danger else EtaTheme.colors.panelEdge,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs)) {
             EtaText(

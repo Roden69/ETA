@@ -140,7 +140,7 @@ fun SignContractDialog(
 
                 EtaSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = EtaTheme.colors.surface,
+                    color = EtaTheme.colors.inset,
                     contentPadding = EtaTheme.spacing.md,
                 ) {
                     Row(verticalAlignment = Alignment.Top) {

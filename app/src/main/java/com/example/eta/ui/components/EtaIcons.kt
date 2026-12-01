@@ -1,8 +1,13 @@
 package com.example.eta.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.rotate
+import com.example.eta.ui.theme.EtaMotion
+import com.example.eta.ui.theme.EtaTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -59,6 +64,9 @@ enum class EtaIcon {
 
     /** Done: a tick. */
     CHECK,
+
+    /** A fold: a chevron pointing down. */
+    CHEVRON,
 }
 
 /** [size] is the edge of the square the glyph is drawn in; the stroke scales with it. */
@@ -70,6 +78,24 @@ fun EtaIconImage(
     size: Dp = 22.dp,
 ) {
     Canvas(modifier = modifier.size(size)) { drawIcon(icon, color) }
+}
+
+/**
+ * The fold indicator: a chevron that points down when closed and turns up as it
+ * opens. Springs without overshoot, since a rotation that swings past is a wobble.
+ */
+@Composable
+fun EtaChevron(
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = EtaTheme.colors.textMuted,
+) {
+    val angle by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = EtaMotion.fade(),
+        label = "chevron",
+    )
+    EtaIconImage(icon = EtaIcon.CHEVRON, color = color, modifier = modifier.rotate(angle), size = 16.dp)
 }
 
 private fun DrawScope.drawIcon(icon: EtaIcon, color: Color) {
@@ -197,5 +223,7 @@ private fun DrawScope.drawIcon(icon: EtaIcon, color: Color) {
         }
 
         EtaIcon.CHECK -> outline(5f, 12.5f, 10f, 17.5f, 19f, 7f)
+
+        EtaIcon.CHEVRON -> outline(6f, 9f, 12f, 15f, 18f, 9f)
     }
 }

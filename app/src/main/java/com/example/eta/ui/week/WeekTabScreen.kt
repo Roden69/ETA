@@ -529,8 +529,8 @@ fun WeekTabScreen(
 private fun WeekViewSwitch(selected: WeekView, only: WeekView?, onSelect: (WeekView) -> Unit) {
     Row(
         modifier = Modifier
-            .background(EtaTheme.colors.surface, EtaTheme.shapes.pill)
-            .border(1.dp, EtaTheme.colors.border, EtaTheme.shapes.pill)
+            .background(EtaTheme.colors.inset, EtaTheme.shapes.pill)
+            .border(1.dp, EtaTheme.colors.panelEdge, EtaTheme.shapes.pill)
             .padding(2.dp),
     ) {
         WeekView.entries.forEach { option ->
@@ -545,7 +545,7 @@ private fun WeekViewSwitch(selected: WeekView, only: WeekView?, onSelect: (WeekV
                 modifier = Modifier
                     .alpha(if (offered) 1f else 0.35f)
                     .background(
-                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surface,
+                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surfaceRaised,
                         shape = EtaTheme.shapes.pill,
                     )
                     .clickable(
@@ -590,10 +590,10 @@ private fun LockButton(unlocked: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .background(
-                color = if (unlocked) EtaTheme.colors.accentSoft else EtaTheme.colors.surface,
+                color = if (unlocked) EtaTheme.colors.accentSoft else EtaTheme.colors.surfaceRaised,
                 shape = EtaTheme.shapes.pill,
             )
-            .border(1.dp, if (unlocked) EtaTheme.colors.accent else EtaTheme.colors.border, EtaTheme.shapes.pill)
+            .border(1.dp, if (unlocked) EtaTheme.colors.accent else EtaTheme.colors.panelEdge, EtaTheme.shapes.pill)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = EtaTheme.spacing.md, vertical = EtaTheme.spacing.sm)
             .semantics { contentDescription = label },
@@ -673,12 +673,12 @@ private fun WeekdayStrip(
                 modifier = Modifier
                     .weight(1f)
                     .background(
-                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surface,
+                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surfaceRaised,
                         shape = EtaTheme.shapes.small,
                     )
                     .border(
                         width = 1.dp,
-                        color = if (chosen || weekday == today) EtaTheme.colors.accent else EtaTheme.colors.border,
+                        color = if (chosen || weekday == today) EtaTheme.colors.accent else EtaTheme.colors.panelEdge,
                         shape = EtaTheme.shapes.small,
                     )
                     .clickable(

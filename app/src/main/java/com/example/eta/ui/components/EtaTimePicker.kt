@@ -73,7 +73,7 @@ fun EtaTimePicker(
     Box(
         modifier = modifier
             .background(EtaTheme.colors.accentSoft, shape)
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .border(1.dp, EtaTheme.colors.panelEdge, shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

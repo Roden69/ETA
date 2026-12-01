@@ -73,7 +73,7 @@ fun GrowthTasksScreen(viewModel: GrowthTasksViewModel) {
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
             Column {
-                EtaText(text = "Ziele", style = EtaTheme.typography.title)
+                EtaText(text = "Ziele", style = EtaTheme.typography.display)
                 EtaText(
                     text = "Timer-Tasks, die auf eine Zielzeit hinarbeiten, und Aufgaben " +
                         "mit Mengen-Inkrement.",
@@ -302,8 +302,8 @@ private fun GrowthRow(
 
     EtaSurface(
         modifier = modifier.fillMaxWidth(),
-        color = if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surface,
-        borderColor = if (dragging) EtaTheme.colors.accent else EtaTheme.colors.border,
+        color = if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surfaceRaised,
+        borderColor = if (dragging) EtaTheme.colors.accent else EtaTheme.colors.panelEdge,
     ) {
         Row(
             modifier = Modifier

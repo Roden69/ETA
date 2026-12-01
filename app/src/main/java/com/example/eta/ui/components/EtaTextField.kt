@@ -74,8 +74,14 @@ fun EtaTextField(
             .bringIntoViewRequester(requester)
             .onFocusChanged { focused = it.isFocused }
             .fillMaxWidth()
-            .background(EtaTheme.colors.surface, shape)
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .background(EtaTheme.colors.inset, shape)
+            // Without an outline in the ETA design, focus is the only frame the field
+            // ever gets: an accent ring, 3:1 against the panel (WCAG 1.4.11).
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) EtaTheme.colors.accent else EtaTheme.colors.panelEdge,
+                shape = shape,
+            )
             // Room for a few lines before it starts growing, so a note field does
             // not look like a one-line box that happens to accept more.
             .then(if (singleLine) Modifier else Modifier.heightIn(min = 84.dp))

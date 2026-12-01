@@ -1961,7 +1961,7 @@ private fun AlarmBox(alarms: AlarmSchedule) {
 
     EtaSurface(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = if (readiness.allGood) EtaTheme.colors.border else EtaTheme.colors.warning,
+        borderColor = if (readiness.allGood) EtaTheme.colors.panelEdge else EtaTheme.colors.warning,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
             EtaText(text = "Alarme", style = EtaTheme.typography.heading)

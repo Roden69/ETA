@@ -171,7 +171,7 @@ fun ReevaluationScreen(
                     top = EtaTheme.spacing.lg,
                 ),
             ) {
-                EtaText(text = "Tagesabschluss", style = EtaTheme.typography.title)
+                EtaText(text = "Tagesabschluss", style = EtaTheme.typography.display)
                 EtaText(
                     text = state.date.formatLong(),
                     style = EtaTheme.typography.caption,

@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.eta.ui.theme.EtaMotion
 import com.example.eta.ui.theme.EtaTheme
 
 /** How much a button shrinks while held. Small enough to feel physical, not bouncy. */
@@ -64,6 +65,7 @@ fun EtaButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) PRESSED_SCALE else 1f,
+        animationSpec = EtaMotion.press(),
         label = "buttonScale",
     )
 
@@ -71,7 +73,7 @@ fun EtaButton(
     val haptics = EtaTheme.haptics
     val background = when (style) {
         EtaButtonStyle.Primary -> EtaTheme.colors.accent
-        EtaButtonStyle.Secondary -> EtaTheme.colors.surface
+        EtaButtonStyle.Secondary -> EtaTheme.colors.inset
     }
     val contentColor = when (style) {
         EtaButtonStyle.Primary -> EtaTheme.colors.onAccent
@@ -83,9 +85,10 @@ fun EtaButton(
             .scale(scale)
             .alpha(if (enabled) 1f else 0.45f)
             .background(color = background, shape = shape)
+            // Tone, not outline, in the ETA design (panelEdge is transparent there).
             .then(
                 if (style == EtaButtonStyle.Secondary) {
-                    Modifier.border(1.dp, EtaTheme.colors.border, shape)
+                    Modifier.border(1.dp, EtaTheme.colors.panelEdge, shape)
                 } else {
                     Modifier
                 },
@@ -161,7 +164,7 @@ fun EtaHoldButton(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(color = EtaTheme.colors.surface, shape = shape)
+            .background(color = EtaTheme.colors.inset, shape = shape)
             .drawBehind {
                 if (fill.value > 0f) {
                     drawRect(
@@ -170,7 +173,7 @@ fun EtaHoldButton(
                     )
                 }
             }
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .border(1.dp, EtaTheme.colors.panelEdge, shape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {

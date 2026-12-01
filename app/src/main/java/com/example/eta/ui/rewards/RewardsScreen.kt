@@ -91,7 +91,7 @@ fun RewardsScreen(viewModel: RewardsViewModel) {
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
             Column {
-                EtaText(text = "Belohn-o-mat", style = EtaTheme.typography.title)
+                EtaText(text = "Belohn-o-mat", style = EtaTheme.typography.display)
                 EtaText(
                     text = "Hier sammelst du, was du dir verdienst. Jeden Abend fließen die " +
                         "Punkte des Tages in die oberste Belohnung ohne Bindung; gebundene " +
@@ -382,14 +382,14 @@ private fun RewardCard(
         dragging -> EtaTheme.colors.accent
         full -> EtaTheme.colors.success
         role == RewardRole.FILLING || role == RewardRole.COLLECTING -> EtaTheme.colors.accent
-        else -> EtaTheme.colors.border
+        else -> EtaTheme.colors.panelEdge
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surface)
+            .background(if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surfaceRaised)
             .drawBehind { drawRect(color = wash, size = size.copy(width = size.width * fraction)) }
             .border(1.dp, edge, shape)
             .padding(EtaTheme.spacing.lg),

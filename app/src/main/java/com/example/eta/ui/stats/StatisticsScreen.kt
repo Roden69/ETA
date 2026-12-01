@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,7 +97,7 @@ fun StatisticsScreen(viewModel: StatisticsViewModel) {
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
             Column {
-                EtaText(text = "Statistiken", style = EtaTheme.typography.title)
+                EtaText(text = "Statistiken", style = EtaTheme.typography.display)
                 EtaText(
                     text = "Gezählt werden abgeschlossene Tage; der heutige läuft noch.",
                     style = EtaTheme.typography.caption,
@@ -259,7 +258,7 @@ private fun StatTile(
     Column(
         modifier = modifier
             .background(EtaTheme.colors.background, shape)
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .border(1.dp, EtaTheme.colors.panelEdge, shape)
             .padding(EtaTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs),
         content = content,

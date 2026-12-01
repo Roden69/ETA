@@ -112,7 +112,7 @@ fun EditContractDialog(
 
                 EtaSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = EtaTheme.colors.surface,
+                    color = EtaTheme.colors.inset,
                     borderColor = EtaTheme.colors.warning,
                     contentPadding = EtaTheme.spacing.md,
                 ) {

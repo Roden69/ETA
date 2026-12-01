@@ -105,7 +105,7 @@ fun NotesScreen(viewModel: NotesViewModel) {
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
             Column {
-                EtaText(text = "Notiz-Merger", style = EtaTheme.typography.title)
+                EtaText(text = "Notiz-Merger", style = EtaTheme.typography.display)
                 EtaText(
                     text = "Notizen festhalten — und mit »Taskify« zu ToDos machen.",
                     style = EtaTheme.typography.caption,
