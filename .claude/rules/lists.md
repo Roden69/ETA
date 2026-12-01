@@ -94,17 +94,21 @@ The tab still moves nothing itself; this is the way to the screen that does.
 **One block per task, one line per variant** (`recurringTasks` in
 `domain/recurrence/RecurringSchedule.kt`). A variant is a `RecurringGroup`: the weekdays
 that share one hour, length, rhythm and the rest, which `groupRecurring` already merges.
-Its line reads "Vorlesung — Mo, Mi, Fr · 08:15 · 1:30 h", with the rhythm named when it
-is not weekly. A task whose days differ in hour or length is one block of lines, each
-carrying the name, so every line reads on its own. Considered: aligned lists across
+Its row (`RecurringRow`) puts the name and the days to the left and the hour and the length to
+the right — "Vorlesung", "Mo, Mi, Fr", "08:15", "1:30 h" — with the rhythm under the days
+when it is not weekly. A task whose days differ in hour or length is one row per variant,
+each carrying the name, so every row reads on its own. Considered: aligned lists across
 variants ("Mo, Mi, Fr · 14:00, 17:00, 13:00 · 1:00, 0:30, 0:15"). Rejected, because the
 columns only read correctly while their order is kept, and an added or dropped weekday
 silently shifts the others. A line never folds variants with different hours or lengths
 into one value.
 
 **Order:** tasks by their earliest hour, then name; variants by their first weekday,
-then by hour. The screen says so. Tapping a line opens the variant it belongs to
-(`RecurringGroup`), so an edit changes that variant's hour and length only.
+then by hour. The order says so itself; the sentence that used to announce it is gone.
+Tapping a row opens the variant it belongs to
+(`RecurringGroup`), so an edit changes that variant's hour and length only. The chart over the
+rows names its columns (Mo to So) and its legend only lists free and booked time: the rows
+under it are the legend of the task colours.
 
 **A second time slot** ("Weiterer Zeitplatz" in the task's dialog) opens the create
 form on a copy of the routine: same name, note, days and steps, a new definition. The

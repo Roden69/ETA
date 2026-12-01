@@ -229,6 +229,11 @@ block.
   "Aktuell" view.
 - **The tiers are one pill row** (`PriorityBar`): the tier on offer is filled with the hero's ink,
   the others show their open count; the words (`stateLabel`) go to the screen reader.
+- **The revolver is one card, not three circles** (92 dp instead of 172): the card facing the user
+  in the middle (tinted with its category, outlined while it is pulled), its neighbours as small
+  cards at the edges. The gestures are unchanged — swipe sideways to turn, pull down to place,
+  long press — and the pull now reports the card's own position (`centreInRoot`) rather than the
+  revolver's.
 - **"ToDo überspringen" sits beside the fold** ("Einklappen"), not in a row of its own.
 - **Notices** (no free time, break findings, week without free time) are `EtaNotice`; the footer is a
   raised sheet with rounded top corners.

@@ -1,7 +1,6 @@
 package com.example.eta.ui.planner
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,12 +10,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,9 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -43,9 +39,11 @@ import com.example.eta.ui.theme.EtaTheme
 import com.example.eta.ui.theme.colorOf
 import kotlin.math.abs
 
-private val CENTRE_SIZE: Dp = 116.dp
-private val NEIGHBOUR_SIZE: Dp = 84.dp
-val REVOLVER_HEIGHT: Dp = 172.dp
+private val CENTRE_WIDTH: Dp = 200.dp
+private val CENTRE_HEIGHT: Dp = 84.dp
+private val NEIGHBOUR_WIDTH: Dp = 76.dp
+private val NEIGHBOUR_HEIGHT: Dp = 56.dp
+val REVOLVER_HEIGHT: Dp = 92.dp
 
 /** How far sideways a swipe must travel before the cylinder turns one notch. */
 private const val ROTATE_THRESHOLD_PX = 60f
@@ -66,11 +64,10 @@ fun Item.toRevolverEntry(): RevolverEntry = RevolverEntry(
 )
 
 /**
- * The revolver from the draft: one chamber facing the user, its neighbours peeking
- * in from the sides, all sitting on an arc.
+ * The revolver: one card facing the user, its neighbours peeking in from the sides.
  *
- * Swiping sideways turns it; dragging the centre chamber downwards pulls that card
- * out and onto the day. The two gestures live on the same circle, so the first
+ * Swiping sideways turns it; dragging the centre card downwards pulls that card
+ * out and onto the day. The two gestures live on the same card, so the first
  * direction the finger takes decides which one it is — a rule that has to be made
  * once and then held, or a hesitant drag would do both.
  */
@@ -87,16 +84,14 @@ fun Revolver(
     onDragEnd: () -> Unit = {},
     onLongPress: (RevolverEntry) -> Unit = {},
 ) {
-    var positionInRoot by remember { mutableStateOf(Offset.Zero) }
+    // Where the card facing the user is, so a pull can report an absolute position.
+    var centreInRoot by remember { mutableStateOf(Offset.Zero) }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(REVOLVER_HEIGHT)
-            .onGloballyPositioned { positionInRoot = it.positionInRoot() },
+            .height(REVOLVER_HEIGHT),
     ) {
-        RevolverArc(Modifier.fillMaxSize())
-
         if (entries.isEmpty()) {
             EtaText(
                 text = emptyHint,
@@ -135,31 +130,14 @@ fun Revolver(
         CentreChamber(
             entry = current,
             enabled = enabled,
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .onGloballyPositioned { centreInRoot = it.positionInRoot() },
             onRotate = { steps -> onIndexChange(index + steps) },
             onLongPress = { onLongPress(current) },
-            onPullStart = { local -> onDragStart(current, positionInRoot + local) },
+            onPullStart = { local -> onDragStart(current, centreInRoot + local) },
             onPull = onDrag,
             onPullEnd = onDragEnd,
-        )
-    }
-}
-
-/** The heavy arc the chambers ride on, straight out of the paint draft. */
-@Composable
-private fun RevolverArc(modifier: Modifier) {
-    val color = EtaTheme.colors.border
-    Canvas(modifier) {
-        val radius = size.width * 0.72f
-        val centre = Offset(size.width / 2f, size.height * 0.16f)
-        drawArc(
-            color = color,
-            startAngle = 20f,
-            sweepAngle = 140f,
-            useCenter = false,
-            topLeft = Offset(centre.x - radius, centre.y - radius),
-            size = Size(radius * 2, radius * 2),
-            style = Stroke(width = 10.dp.toPx()),
         )
     }
 }
@@ -182,12 +160,16 @@ private fun CentreChamber(
     var travel by remember(entry.id) { mutableStateOf(Offset.Zero) }
     val scale by animateFloatAsState(if (pulling) 1.06f else 1f, label = "chamberScale")
 
+    // A card, not a circle: a name fits it in two lines instead of four, and it takes
+    // half the height. Tinted with its category once it has one, outlined while pulled.
+    val tint = entry.accent ?: EtaTheme.colors.accent
     Box(
         modifier = modifier
-            .size(CENTRE_SIZE)
+            .width(CENTRE_WIDTH)
+            .height(CENTRE_HEIGHT)
             .scale(scale)
-            .background(EtaTheme.colors.surfaceRaised, CircleShape)
-            .border(2.dp, entry.accent ?: EtaTheme.colors.accent, CircleShape)
+            .background(lerp(EtaTheme.colors.surfaceRaised, tint, 0.14f), EtaTheme.shapes.medium)
+            .then(if (pulling) Modifier.border(2.dp, tint, EtaTheme.shapes.medium) else Modifier)
             .pointerInput(entry.id, enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures(onLongPress = { onLongPress() })
@@ -243,7 +225,7 @@ private fun CentreChamber(
                 text = entry.title,
                 style = EtaTheme.typography.bodyStrong,
                 textAlign = TextAlign.Center,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             EtaText(
@@ -266,9 +248,9 @@ private fun NeighbourChamber(
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .size(NEIGHBOUR_SIZE)
-            .background(EtaTheme.colors.surface, CircleShape)
-            .border(1.dp, EtaTheme.colors.border, CircleShape)
+            .width(NEIGHBOUR_WIDTH)
+            .height(NEIGHBOUR_HEIGHT)
+            .background(EtaTheme.colors.inset, EtaTheme.shapes.medium)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(EtaTheme.spacing.sm),
         contentAlignment = Alignment.Center,

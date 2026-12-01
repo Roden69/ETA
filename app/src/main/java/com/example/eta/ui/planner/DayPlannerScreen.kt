@@ -285,8 +285,13 @@ fun DayPlannerScreen(
                     EtaButton(
                         text = "Wochenliste füllen",
                         style = EtaButtonStyle.Secondary,
+                        compact = true,
                         onClick = onTopUpWeek,
-                        modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
+                        modifier = Modifier.padding(
+                            start = EtaTheme.spacing.lg,
+                            end = EtaTheme.spacing.lg,
+                            top = EtaTheme.spacing.md,
+                        ),
                     )
                 }
 

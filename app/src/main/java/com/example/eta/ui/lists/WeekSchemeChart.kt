@@ -31,6 +31,8 @@ import com.example.eta.domain.recurrence.freeSpans
 import com.example.eta.domain.recurrence.overlapLanes
 import com.example.eta.domain.setup.WEEK
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.format.formatVeryShort
+import androidx.compose.ui.text.style.TextAlign
 import com.example.eta.ui.theme.EtaTheme
 import kotlinx.datetime.DayOfWeek
 
@@ -89,6 +91,23 @@ fun WeekSchemeChart(
     val freeByDay = WEEK.associateWith { freeSpans(booked[it].orEmpty()) }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        // Which column is which day: the one thing the picture was missing.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = EtaTheme.spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            WEEK.forEach { day ->
+                EtaText(
+                    text = day.formatVeryShort(),
+                    style = EtaTheme.typography.caption,
+                    color = EtaTheme.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -139,9 +158,7 @@ fun WeekSchemeChart(
         }
         WeekLegend(
             entries = buildList {
-                tasks?.values?.flatten()?.map { it.label to it.color }?.distinct()?.forEach { (label, color) ->
-                    add(LegendEntry(color, label))
-                }
+                // The tasks are named by the list under the chart, in the same colours.
                 add(LegendEntry(freeColor, "Frei", outlined = true))
                 if (booked.values.any { it.isNotEmpty() }) add(LegendEntry(bookedColor, "Belegt"))
                 if (draft.values.any { it.isNotEmpty() }) add(LegendEntry(draftColor, "Diese Aufgabe"))
