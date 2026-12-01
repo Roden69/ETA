@@ -2,9 +2,7 @@ package com.example.eta.ui.lists
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -78,7 +77,10 @@ fun StandingWeek(
     stretches: Map<DayOfWeek, List<Pair<IntRange, Item>>>,
     selected: String?,
     onSelect: (String?) -> Unit,
+    /** The popup of a variant: its days and hour, ending it, a second time slot. */
     onOpen: (RecurringGroup) -> Unit,
+    /** The edit view of a variant, straight away. */
+    onEdit: (RecurringGroup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // A task that has gone (deleted, renamed) is no longer picked.
@@ -101,6 +103,9 @@ fun StandingWeek(
                     task = task,
                     isSelected = task.name == picked,
                     onClick = { onSelect(if (task.name == picked) null else task.name) },
+                    // A task with several hours is edited at its first; the others are
+                    // one tap further, in the strip under the week.
+                    onLongClick = { onEdit(task.variants.first().group) },
                 )
             }
         }
@@ -112,7 +117,7 @@ fun StandingWeek(
             TaskDetail(task = task, onOpen = onOpen)
         } else {
             EtaText(
-                text = "Eine Aufgabe antippen, um sie im Plan zu sehen.",
+                text = "Antippen zeigt die Aufgabe im Plan, lange drücken bearbeitet sie.",
                 style = EtaTheme.typography.caption,
                 color = EtaTheme.colors.textMuted,
             )
@@ -121,20 +126,36 @@ fun StandingWeek(
 }
 
 @Composable
-private fun TaskChip(task: RecurringTask, isSelected: Boolean, onClick: () -> Unit) {
+private fun TaskChip(
+    task: RecurringTask,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val colour = colorOf(task.variants.first().group.representative)
+    val haptics = EtaTheme.haptics
+    // Through State: `pointerInput` keeps the lambdas it launched with.
+    val latestClick by rememberUpdatedState(onClick)
+    val latestLongClick by rememberUpdatedState(onLongClick)
     Row(
         modifier = Modifier
             .background(
                 if (isSelected) EtaTheme.colors.hero else EtaTheme.colors.inset,
                 EtaTheme.shapes.pill,
             )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) { this.selected = isSelected }
+            .pointerInput(task.name) {
+                detectTapGestures(
+                    onTap = { latestClick() },
+                    onLongPress = {
+                        haptics.confirm()
+                        latestLongClick()
+                    },
+                )
+            }
+            .semantics(mergeDescendants = true) {
+                this.selected = isSelected
+                onLongClick(label = "Bearbeiten") { latestLongClick(); true }
+            }
             .padding(horizontal = EtaTheme.spacing.md, vertical = EtaTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),

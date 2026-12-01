@@ -271,6 +271,7 @@ fun SmartListsScreen(
                     selected = standingSelected,
                     onSelect = { standingSelected = it },
                     onOpen = { openedGroup = it },
+                    onEdit = { editingGroup = it },
                 )
             }
 

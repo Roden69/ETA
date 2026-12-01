@@ -95,7 +95,10 @@ The tab still moves nothing itself; this is the way to the screen that does.
 one chip per task (`recurringTasks` in `domain/recurrence/RecurringSchedule.kt`, ordered by
 the earliest hour, then name), however many days and hours it has; under them the week as seven
 columns with the days named and the hours 06, 12 and 18 marked; under that, a hint or the
-picked task. Tapping a chip — or a stretch in the picture — picks the task: its stretches
+picked task. A **long press on a chip opens the edit view** of the task straight away (its first variant
+when it has several; the others are **Öffnen** in the strip, which opens the variant's popup
+with "Beenden" and "Weiterer Zeitplatz"), a short tap picks it. Tapping a chip — or a stretch in
+the picture — picks the task: its stretches
 turn accent, every other one steps back to a faint copy of its own colour, and a strip names
 the task and gives one row per variant (a `RecurringGroup`: the weekdays that share one
 hour, length and rhythm, which `groupRecurring` merges) with the days, the hour, the length,

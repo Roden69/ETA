@@ -1,6 +1,8 @@
 package com.example.eta.ui.lists
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -633,6 +635,7 @@ fun recurringSummary(group: RecurringGroup): String = buildString {
  * times. The one exception is the routine's **steps** ([morningSteps] non-null):
  * those are the user's, not derived from anything, and can be changed here too.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecurringGroupDialog(
     group: RecurringGroup,
@@ -703,13 +706,17 @@ fun RecurringGroupDialog(
                 color = EtaTheme.colors.danger,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
+        // Wraps instead of squeezing the last button into a column of letters when the
+        // three do not fit one line, which the wider type does not.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
+        ) {
             EtaButton(
                 text = if (confirmingEnd) "Wirklich beenden" else "Beenden",
                 style = EtaButtonStyle.Secondary,
                 onClick = { if (confirmingEnd) onEnd() else confirmingEnd = true },
             )
-            Spacer(Modifier.weight(1f))
             onAddSlot?.let { EtaButton(text = "Weiterer Zeitplatz", style = EtaButtonStyle.Secondary, onClick = it) }
             EtaButton(text = "Bearbeiten", onClick = onEdit)
         }
