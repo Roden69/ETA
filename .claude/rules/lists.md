@@ -91,24 +91,25 @@ The tab still moves nothing itself; this is the way to the screen that does.
 
 ### The standing schedule, as the list shows it
 
-**One block per task, one line per variant** (`recurringTasks` in
-`domain/recurrence/RecurringSchedule.kt`). A variant is a `RecurringGroup`: the weekdays
-that share one hour, length, rhythm and the rest, which `groupRecurring` already merges.
-Its row (`RecurringRow`) puts the name and the days to the left and the hour and the length to
-the right — "Vorlesung", "Mo, Mi, Fr", "08:15", "1:30 h" — with the rhythm under the days
-when it is not weekly. A task whose days differ in hour or length is one row per variant,
-each carrying the name, so every row reads on its own. Considered: aligned lists across
-variants ("Mo, Mi, Fr · 14:00, 17:00, 13:00 · 1:00, 0:30, 0:15"). Rejected, because the
-columns only read correctly while their order is kept, and an added or dropped weekday
-silently shifts the others. A line never folds variants with different hours or lengths
-into one value.
+**Each task once, the week as a picture, the match by touch** (`StandingWeek`). The box holds
+one chip per task (`recurringTasks` in `domain/recurrence/RecurringSchedule.kt`, ordered by
+the earliest hour, then name), however many days and hours it has; under them the week as seven
+columns with the days named and the hours 06, 12 and 18 marked; under that, a hint or the
+picked task. Tapping a chip — or a stretch in the picture — picks the task: its stretches
+turn accent, every other one steps back to a faint copy of its own colour, and a strip names
+the task and gives one row per variant (a `RecurringGroup`: the weekdays that share one
+hour, length and rhythm, which `groupRecurring` merges) with the days, the hour, the length,
+the rhythm when it is not weekly, and **Öffnen**, which opens that variant so an edit changes
+its hour and length only. Tapping the same chip or stretch again, or bare ground, lets go; a
+picked task that disappears (deleted, renamed) is no longer picked. The pick is a name, kept
+over a rotation (`rememberSaveable`).
 
-**Order:** tasks by their earliest hour, then name; variants by their first weekday,
-then by hour. The order says so itself; the sentence that used to announce it is gone.
-Tapping a row opens the variant it belongs to
-(`RecurringGroup`), so an edit changes that variant's hour and length only. The chart over the
-rows names its columns (Mo to So) and its legend only lists free and booked time: the rows
-under it are the legend of the task colours.
+Why not rows: the list used to repeat a task once per hour, and the chart's bars shared a
+colour whenever tasks shared a category, so the two had to be matched by eye. Considered and
+rejected: aligned lists across variants ("Mo, Mi, Fr · 14:00, 17:00, 13:00"), which silently
+shift when a weekday is added or dropped. A picked task shows all its variants at once, each
+with its own days, so nothing is folded into one value. The older `WeekSchemeChart` (no
+chips, no hour marks) is still what the editors preview with.
 
 **A second time slot** ("Weiterer Zeitplatz" in the task's dialog) opens the create
 form on a copy of the routine: same name, note, days and steps, a new definition. The

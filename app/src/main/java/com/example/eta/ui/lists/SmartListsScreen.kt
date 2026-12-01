@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -115,6 +116,8 @@ fun SmartListsScreen(
     var confirming by remember { mutableStateOf<PendingAction?>(null) }
     // Standing tasks are opened as a group, one entry per task rather than per weekday.
     var openedGroup by remember { mutableStateOf<RecurringGroup?>(null) }
+    // The standing task picked in the week picture, by name.
+    var standingSelected by rememberSaveable { mutableStateOf<String?>(null) }
     var editingGroup by remember { mutableStateOf<RecurringGroup?>(null) }
     // A second time slot for a routine: opens the create form on a copy of it.
     var addingSlotOf by remember { mutableStateOf<RecurringGroup?>(null) }
@@ -259,33 +262,16 @@ fun SmartListsScreen(
                         opened = OpenedRow(entry.item, detail, editable = true)
                     }
                 }
-                // Each task in its colour: the legend under the chart names them.
-                val taskSpans = remember(state.definitions) { weekTaskSpans(state.definitions) }
-                WeekSchemeChart(
-                    booked = booked,
-                    tasks = taskSpans.mapValues { (_, spans) ->
-                        spans.map { (range, item) -> ChartBar(range, colorOf(item), item.name) }
-                    },
-                )
-                // One line per variant, the name in front of its days and hour — see
-                // `recurringTasks` for why, and for the order.
+                // Each task once; picking one shows it in the week below (`StandingWeek`).
                 val tasks = remember(state.recurring) { recurringTasks(state.recurring) }
-                // Sorted by the earliest hour, one row per hour and length. Said by the
-                // order itself; a sentence about it above the list only delayed it.
-                Column {
-                    tasks.flatMap { task -> task.variants.map { task.name to it } }
-                        .forEachIndexed { index, (name, variant) ->
-                            if (index > 0) {
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(1.dp)
-                                        .background(EtaTheme.colors.border),
-                                )
-                            }
-                            RecurringRow(name = name, variant = variant, onOpen = { openedGroup = it })
-                        }
-                }
+                StandingWeek(
+                    tasks = tasks,
+                    booked = booked,
+                    stretches = remember(state.definitions) { weekTaskSpans(state.definitions) },
+                    selected = standingSelected,
+                    onSelect = { standingSelected = it },
+                    onOpen = { openedGroup = it },
+                )
             }
 
             ListCard(
@@ -906,79 +892,3 @@ private fun BlockLine(entry: BlockWithItem, onOpen: () -> Unit = {}) {
     }
 }
 
-/**
- * One standing task at one hour: the name and the days it runs on to the left, the
- * hour and the length to the right, where a column of times can be read down.
- * The name stays on every row, so a row reads on its own. Each row opens the group
- * it belongs to, so an edit changes that variant's hour and length only.
- */
-@Composable
-private fun RecurringRow(name: String, variant: RecurringVariant, onOpen: (RecurringGroup) -> Unit) {
-    val item = variant.group.representative
-    key(item.id, variant.startTime) {
-        // Through State: `pointerInput` keeps the lambda it launched with, and
-        // an edit that keeps the keys (a new length) would open the old group.
-        val group by rememberUpdatedState(variant.group)
-        val latestOnOpen by rememberUpdatedState(onOpen)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pointerInput(item.id, variant.startTime) {
-                    detectTapGestures(
-                        onTap = { latestOnOpen(group) },
-                        onLongPress = { latestOnOpen(group) },
-                    )
-                }
-                .padding(vertical = EtaTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(colorOf(item), CircleShape),
-            )
-            Column(Modifier.weight(1f)) {
-                EtaText(
-                    text = name,
-                    style = EtaTheme.typography.bodyStrong,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                EtaText(
-                    text = formatWeekdays(variant.weekdays),
-                    style = EtaTheme.typography.caption,
-                    color = EtaTheme.colors.textSecondary,
-                )
-                rhythmLabel(variant.group.rhythm)?.let { rhythm ->
-                    EtaText(
-                        text = rhythm,
-                        style = EtaTheme.typography.caption,
-                        color = EtaTheme.colors.textMuted,
-                    )
-                }
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                EtaText(
-                    text = variant.startTime.formatClock(),
-                    style = EtaTheme.typography.bodyStrong,
-                )
-                variant.duration?.let {
-                    EtaText(
-                        text = it.formatShort(),
-                        style = EtaTheme.typography.caption,
-                        color = EtaTheme.colors.textSecondary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** How often, when it is not simply every week. */
-private fun rhythmLabel(rhythm: Rhythm): String? = when (rhythm) {
-    Rhythm.Weekly -> null
-    is Rhythm.Biweekly -> if (rhythm.parity == WeekParity.EVEN) "gerade KW" else "ungerade KW"
-    is Rhythm.Monthly -> "${rhythm.weekOfMonth}. im Monat"
-    is Rhythm.EveryWeeks -> "alle ${rhythm.weeks} Wochen"
-}
