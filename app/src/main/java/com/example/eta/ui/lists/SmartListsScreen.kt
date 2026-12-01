@@ -55,6 +55,7 @@ import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaDialog
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
+import com.example.eta.ui.components.EtaChevron
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.components.SwipeRightToAct
 import com.example.eta.ui.components.rememberFold
@@ -780,14 +781,10 @@ private fun ListCard(
                 EtaText(
                     text = count.toString(),
                     style = EtaTheme.typography.title,
-                    color = if (count == 0) EtaTheme.colors.textMuted else EtaTheme.colors.accent,
+                    color = if (count == 0) EtaTheme.colors.textMuted else EtaTheme.colors.textPrimary,
                 )
                 Spacer(Modifier.size(EtaTheme.spacing.sm))
-                EtaText(
-                    text = if (collapsed) "▾" else "▴",
-                    style = EtaTheme.typography.label,
-                    color = EtaTheme.colors.textMuted,
-                )
+                EtaChevron(expanded = !collapsed)
             }
 
             if (!collapsed) {

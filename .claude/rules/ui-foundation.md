@@ -111,6 +111,13 @@ was a tell of generated UI before it was a rule.
   reading (`res/font`, static Latin subsets, OFL texts in `third_party/fonts/`).
   `figure` (52 sp) is the one number a screen is about. Counters, points and clocks
   use `tnum`. No system font.
+- **Controls are tonal too:** a secondary button, a text field and an unchosen
+  option are `colors.inset` on the panel, outlined with `panelEdge` only where a
+  design has one. A focused text field gets a 2 dp accent ring, the only frame it
+  has in `ETA`. Chips on the ground are `surfaceRaised`.
+- **Folds** use `EtaChevron(expanded)` (rotates, no overshoot), never `▾`/`▴`. Page
+  titles are `typography.display`. A coloured stripe down a card's side is a tell:
+  use a dot or a heading colour.
 - **Shape carries meaning only.** Radii have jobs: `small` chips and fields,
   `medium` panels, `large` the hero. Do not add a radius for decoration.
 - **No emoji and no text glyphs as icons** (`✓`, `·` as a bullet). Icons are

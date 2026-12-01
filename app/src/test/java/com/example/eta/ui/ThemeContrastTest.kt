@@ -26,6 +26,9 @@ class ThemeContrastTest {
                     assertTrue("$name: $text on $ground", contrastRatio(text, ground) >= 4.5f)
                 }
             }
+            // Controls sit on panels: a secondary button label, a field's text.
+            assertTrue("$name: text on inset", contrastRatio(c.textPrimary, c.inset) >= 4.5f)
+            assertTrue("$name: secondary on inset", contrastRatio(c.textSecondary, c.inset) >= 4.5f)
             // Muted text is the caption colour on panels. The legacy palette is kept as it
             // was and does not meet this; the ETA design is held to it.
             if (name.startsWith("ETA")) {

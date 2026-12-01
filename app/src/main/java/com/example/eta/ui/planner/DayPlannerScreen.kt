@@ -59,6 +59,7 @@ import com.example.eta.domain.tutorial.TutorialGate
 import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
+import com.example.eta.ui.components.EtaChevron
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatLong
@@ -718,11 +719,7 @@ private fun RevolverFold(folded: Boolean, onToggle: () -> Unit) {
             color = EtaTheme.colors.textMuted,
             modifier = Modifier.weight(1f),
         )
-        EtaText(
-            text = if (folded) "▾" else "▴",
-            style = EtaTheme.typography.label,
-            color = EtaTheme.colors.textMuted,
-        )
+        EtaChevron(expanded = !folded)
     }
 }
 

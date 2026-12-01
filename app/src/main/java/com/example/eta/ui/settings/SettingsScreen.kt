@@ -90,6 +90,7 @@ import com.example.eta.ui.components.EtaWeekdayPicker
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaStepper
 import com.example.eta.ui.components.EtaSurface
+import androidx.compose.ui.draw.rotate
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.attributes.CheckRow
 import com.example.eta.ui.components.EtaDurationPicker
@@ -462,7 +463,12 @@ private fun MenuRow(title: String, onClick: () -> Unit) {
                 style = EtaTheme.typography.bodyStrong,
                 modifier = Modifier.weight(1f),
             )
-            EtaText(text = "›", style = EtaTheme.typography.heading, color = EtaTheme.colors.textMuted)
+            EtaIconImage(
+                icon = EtaIcon.CHEVRON,
+                color = EtaTheme.colors.textMuted,
+                modifier = Modifier.rotate(-90f),
+                size = 18.dp,
+            )
         }
     }
 }

@@ -55,6 +55,7 @@ import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaCheckbox
 import com.example.eta.ui.components.EtaStepperButton
 import com.example.eta.ui.components.EtaSurface
+import com.example.eta.ui.components.EtaChevron
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.components.EtaHero
 import com.example.eta.ui.components.EtaIcon
@@ -865,11 +866,7 @@ fun TasksBox(
                         color = EtaTheme.colors.textMuted,
                     )
                     Spacer(Modifier.width(EtaTheme.spacing.sm))
-                    EtaText(
-                        text = if (open) "▴" else "▾",
-                        style = EtaTheme.typography.label,
-                        color = EtaTheme.colors.textMuted,
-                    )
+                    EtaChevron(expanded = open)
                 }
             }
             if (!open) {
