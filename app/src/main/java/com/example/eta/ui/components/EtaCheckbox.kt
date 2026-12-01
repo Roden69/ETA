@@ -35,7 +35,8 @@ fun EtaCheckbox(
         label = "checkProgress",
     )
     val accent = EtaTheme.colors.accent
-    val border = EtaTheme.colors.border
+    // An unticked box is a control: 3:1 against the panel (WCAG 1.4.11), which the hairline tone is not.
+    val border = EtaTheme.colors.textMuted
     val onAccent = EtaTheme.colors.onAccent
     val interactionSource = remember { MutableInteractionSource() }
 

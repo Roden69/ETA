@@ -292,7 +292,7 @@ private fun EtaChoiceRow(
                 .size(14.dp)
                 .border(
                     width = if (selected) 4.dp else 1.dp,
-                    color = if (selected) EtaTheme.colors.accent else EtaTheme.colors.border,
+                    color = if (selected) EtaTheme.colors.accent else EtaTheme.colors.textMuted,
                     shape = CircleShape,
                 ),
         )

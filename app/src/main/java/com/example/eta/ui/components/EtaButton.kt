@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.eta.ui.theme.EtaMotion
 import com.example.eta.ui.theme.EtaTheme
@@ -60,6 +61,8 @@ fun EtaButton(
     style: EtaButtonStyle = EtaButtonStyle.Primary,
     /** A second meaning behind a long press; null leaves the button a plain one. */
     onLongClick: (() -> Unit)? = null,
+    /** For a button repeated down a list, where full-size ones would outweigh the rows. */
+    compact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -103,12 +106,18 @@ fun EtaButton(
                     onClick()
                 },
             )
-            .padding(PaddingValues(horizontal = 22.dp, vertical = 13.dp)),
+            .padding(
+                if (compact) {
+                    PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                } else {
+                    PaddingValues(horizontal = 22.dp, vertical = 13.dp)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         EtaText(
             text = text,
-            style = EtaTheme.typography.bodyStrong,
+            style = if (compact) EtaTheme.typography.label.copy(fontWeight = FontWeight.SemiBold) else EtaTheme.typography.bodyStrong,
             color = contentColor,
         )
     }

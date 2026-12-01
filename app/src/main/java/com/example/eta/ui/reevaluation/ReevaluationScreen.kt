@@ -544,6 +544,7 @@ private fun BlockRow(
             EtaButton(
                 text = "Fällt aus",
                 style = EtaButtonStyle.Secondary,
+                compact = true,
                 enabled = mayDiscard,
                 onClick = onDiscard,
             )

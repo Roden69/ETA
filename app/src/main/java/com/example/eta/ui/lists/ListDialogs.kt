@@ -467,7 +467,7 @@ fun TodoCreateDialog(
                 "Landet in der Sammelliste."
             },
             style = EtaTheme.typography.caption,
-            color = EtaTheme.colors.accent,
+            color = EtaTheme.colors.textSecondary,
         )
 
         EtaField(label = "Name") {
@@ -553,7 +553,7 @@ fun RecurringCreateDialog(
         EtaText(
             text = "Kommt in den festen Wochenplan; die Termine werden sofort angelegt.",
             style = EtaTheme.typography.caption,
-            color = EtaTheme.colors.accent,
+            color = EtaTheme.colors.textSecondary,
         )
 
         EtaField(label = "Name") {
@@ -767,7 +767,7 @@ fun RecurringGroupEditDialog(
             text = "Gilt für alle künftigen Termine. Was heute — und morgen, wenn die " +
                 "Planung schon bestätigt ist — im Plan steht, bleibt so.",
             style = EtaTheme.typography.caption,
-            color = EtaTheme.colors.accent,
+            color = EtaTheme.colors.textSecondary,
         )
 
         EtaField(label = "Name") {
