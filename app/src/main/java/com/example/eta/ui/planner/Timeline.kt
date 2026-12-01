@@ -35,8 +35,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import com.example.eta.data.local.BlockWithItem
+import com.example.eta.domain.recurrence.overlapLanes
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -175,8 +180,23 @@ fun DayTimeline(
     onBlockResized: ((blockId: String, startMinute: Int, durationMinutes: Int) -> Unit)? = null,
     /** Whether the night says when it begins and ends — the week timetable's request. */
     sleepLabels: Boolean = false,
+    /** Blocks that share time stand side by side instead of on top of each other. */
+    splitOverlaps: Boolean = false,
+    /** The minute of the day it is now, for today's day; null draws no line. */
+    nowMinute: Int? = null,
 ) {
     val minutePx = with(LocalDensity.current) { HOUR_HEIGHT.toPx() / 60f }
+    // The lanes the week scheme already uses for stretches that share time; a
+    // called-off block holds nothing and stays out of them.
+    val columns = remember(blocks, splitOverlaps) {
+        if (!splitOverlaps) {
+            emptyMap()
+        } else {
+            val live = blocks.filter { !it.block.isDiscarded }
+            val lanes = overlapLanes(live.map { it.block.startMinute() until it.block.endMinute() })
+            live.indices.associate { live[it].block.id to lanes[it] }
+        }
+    }
 
     // A pinch under way: which block (null is the draft) and the span it has
     // reached. Drawn from here until the fingers lift, then handed up once.
@@ -311,6 +331,8 @@ fun DayTimeline(
         blocks.forEach { entry ->
             TimelineBlock(
                 entry = entry,
+                column = columns[entry.block.id]?.lane ?: 0,
+                columnCount = columns[entry.block.id]?.laneCount ?: 1,
                 minutePx = minutePx,
                 editable = editable,
                 canMove = movable(entry),
@@ -342,6 +364,8 @@ fun DayTimeline(
         // Over the blocks, translucent: a clash is only a clash where it is seen on
         // top of the block it overlaps.
         occupied.forEach { span -> OccupiedStretch(span = span, minutePx = minutePx) }
+
+        nowMinute?.let { NowLine(minute = it, minutePx = minutePx) }
 
         // Over the blocks: it is what is being worked on, and it may be pushed
         // across something that already stands there on its way to a free hour.
@@ -711,6 +735,9 @@ private fun TimelineBlock(
     onDragPointer: (Float?) -> Unit,
     onDragPreview: (Int?) -> Unit,
     onMoved: (Int) -> Unit,
+    /** Which of [columnCount] columns it stands in; 0 of 1 is the full width. */
+    column: Int = 0,
+    columnCount: Int = 1,
 ) {
     // Every one of these outlives the composition it arrived in: `pointerInput`
     // does not restart its block when they change, so a gesture would otherwise
@@ -806,18 +833,23 @@ private fun TimelineBlock(
 
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = GUTTER_WIDTH, end = EtaTheme.spacing.sm)
+            .inColumn(column, columnCount)
             .offset { IntOffset(0, (shownStart * minutePx + dragOffset).roundToInt()) }
             .onGloballyPositioned { blockTop.floatValue = it.positionInRoot().y }
             .height(height)
             .background(
-                color = accent.copy(alpha = if (imported) 0.10f else 0.16f),
+                color = lerp(
+                    EtaTheme.colors.surfaceRaised,
+                    accent,
+                    if (imported) 0.12f else 0.2f,
+                ),
                 shape = shape,
             )
+            // Opaque, so two blocks that overlap do not show through each other; the
+            // ground-coloured ring is what tells them apart. Only the tapped one is outlined.
             .border(
-                width = if (selected) 3.dp else if (imported) 1.dp else 2.dp,
-                color = if (imported && !selected) accent.copy(alpha = 0.6f) else accent,
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) accent else EtaTheme.colors.background,
                 shape = shape,
             )
             .drawBehind {
@@ -1135,3 +1167,53 @@ private fun DropIndicator(minute: Int, minutePx: Float) {
 /** Vertical placement by time of day, in the timeline's own coordinates. */
 private fun Modifier.offsetMinutes(minute: Int, minutePx: Float): Modifier =
     offset { IntOffset(0, (minute * minutePx).roundToInt()) }
+
+/**
+ * Lays the block out in its column of [count]: the width between the clock gutter
+ * and the right edge is shared equally, with a small gap between neighbours.
+ */
+private fun Modifier.inColumn(index: Int, count: Int): Modifier = layout { measurable, constraints ->
+    val start = GUTTER_WIDTH.roundToPx()
+    // The spacing token's `sm`; tokens are composable and a layout block is not.
+    val end = 8.dp.roundToPx()
+    val gap = 4.dp.roundToPx()
+    val usable = (constraints.maxWidth - start - end).coerceAtLeast(0)
+    val column = usable / count
+    val width = (column - if (count > 1) gap else 0).coerceAtLeast(0)
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = width, maxWidth = width),
+    )
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.placeRelative(start + index * column, 0)
+    }
+}
+
+/**
+ * The current time on today's day: a line across it with a dot in the clock
+ * column. Nothing here can be touched, so a block under it is still reachable.
+ */
+@Composable
+private fun NowLine(minute: Int, minutePx: Float) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .offsetMinutes(minute, minutePx)
+            .height(0.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(start = GUTTER_WIDTH - 4.dp)
+                .fillMaxWidth()
+                .height(2.dp)
+                .offset(y = (-1).dp)
+                .background(EtaTheme.colors.accent),
+        )
+        Box(
+            modifier = Modifier
+                .padding(start = GUTTER_WIDTH - 9.dp)
+                .offset(y = (-5).dp)
+                .size(10.dp)
+                .background(EtaTheme.colors.accent, CircleShape),
+        )
+    }
+}

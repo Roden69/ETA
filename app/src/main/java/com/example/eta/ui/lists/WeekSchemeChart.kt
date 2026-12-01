@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -153,25 +155,19 @@ fun WeekSchemeChart(
  * A legend for colours that stand for something in a picture: a swatch and what it
  * means, two to a line. Its entries are the caller's, so it names what is drawn.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WeekLegend(entries: List<LegendEntry>, modifier: Modifier = Modifier) {
     if (entries.isEmpty()) return
-    Column(
+    // As many to a line as fit: four short names are one line, not two.
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = EtaTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs),
     ) {
-        entries.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md),
-            ) {
-                pair.forEach { entry -> LegendItem(entry, Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        entries.forEach { entry -> LegendItem(entry, Modifier) }
     }
 }
 
@@ -197,7 +193,6 @@ private fun LegendItem(entry: LegendEntry, modifier: Modifier) {
             color = EtaTheme.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
         )
     }
 }

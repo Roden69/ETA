@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.eta.ui.components.EtaNotice
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -171,6 +173,7 @@ fun WeekPlannerScreen(
                     EtaButton(
                         text = "Abbrechen",
                         style = EtaButtonStyle.Secondary,
+                        compact = true,
                         onClick = { viewModel.leave(onClose) },
                     )
                 }
@@ -236,6 +239,10 @@ fun WeekPlannerScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(
+                        EtaTheme.colors.surfaceRaised,
+                        RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    )
                     .padding(EtaTheme.spacing.lg),
                 horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
             ) {
@@ -611,16 +618,11 @@ private fun BudgetBox(budget: WeekBudget) {
             )
 
             if (budget.withoutFreeTime) {
-                EtaText(
-                    text = "In dieser Woche ist keine Freizeit vorgesehen.",
-                    style = EtaTheme.typography.bodyStrong,
-                    color = EtaTheme.colors.warning,
-                )
-                EtaText(
-                    text = "Das ist in Ordnung, der Verzicht wird ja vergütet. Wichtig ist nur, " +
-                        "dass es eine bewusste Entscheidung ist und kein Versehen.",
-                    style = EtaTheme.typography.caption,
-                    color = EtaTheme.colors.textMuted,
+                EtaNotice(
+                    text = "In dieser Woche ist keine Freizeit vorgesehen. Das ist in Ordnung, " +
+                        "der Verzicht wird ja vergütet — wichtig ist nur, dass es eine bewusste " +
+                        "Entscheidung ist und kein Versehen.",
+                    modifier = Modifier.padding(top = EtaTheme.spacing.xs),
                 )
             }
         }

@@ -216,3 +216,19 @@ block.
   aus" in the evening — it stays a discarded block and is **not** sent to the
   Sammelliste: `consequenceOf` answers `NONE` for it. That also covers the break
   the dashboard slips in after a finished task, which had the same leak.
+
+## Look of the day (branch `feat/ui-redesign-v2`)
+
+- **Blocks that share time stand side by side** in the planner (`DayTimeline(splitOverlaps =
+  true)`, lanes from `overlapLanes`, the same ones the week scheme uses), so a long press names
+  the block it lands on; only a called-off block, which stays full width, still asks which one.
+  The standing week in "Generell" keeps its deliberate overlap (alternating weeks).
+- **Blocks are opaque tonal sheets** (category colour thinned onto `surfaceRaised`), separated by a
+  ring in the ground colour; only the tapped block is outlined in its colour.
+- **A now-line** (`nowMinute`) runs across today's day, in the planner and in the week tab's
+  "Aktuell" view.
+- **The tiers are one pill row** (`PriorityBar`): the tier on offer is filled with the hero's ink,
+  the others show their open count; the words (`stateLabel`) go to the screen reader.
+- **"ToDo überspringen" sits beside the fold** ("Einklappen"), not in a row of its own.
+- **Notices** (no free time, break findings, week without free time) are `EtaNotice`; the footer is a
+  raised sheet with rounded top corners.

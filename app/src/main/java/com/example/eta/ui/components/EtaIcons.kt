@@ -70,6 +70,12 @@ enum class EtaIcon {
 
     /** The rest of the destinations: three dots. */
     MORE,
+
+    /** Something to read before going on: a triangle with a bar. */
+    ALERT,
+
+    /** More to read about this: a circled "i". */
+    INFO,
 }
 
 /** [size] is the edge of the square the glyph is drawn in; the stroke scales with it. */
@@ -228,6 +234,18 @@ private fun DrawScope.drawIcon(icon: EtaIcon, color: Color) {
         EtaIcon.CHECK -> outline(5f, 12.5f, 10f, 17.5f, 19f, 7f)
 
         EtaIcon.CHEVRON -> outline(6f, 9f, 12f, 15f, 18f, 9f)
+
+        EtaIcon.INFO -> {
+            ring(12f, 12f, 9f)
+            line(12f, 11f, 12f, 16.5f)
+            dot(12f, 7.9f, 1.15f)
+        }
+
+        EtaIcon.ALERT -> {
+            outline(12f, 4f, 21f, 19.5f, 3f, 19.5f, closed = true)
+            line(12f, 10f, 12f, 14f)
+            dot(12f, 16.6f, 1.1f)
+        }
 
         EtaIcon.MORE -> {
             dot(6f, 12f, 1.7f)

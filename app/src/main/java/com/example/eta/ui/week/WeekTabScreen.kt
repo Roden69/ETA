@@ -20,6 +20,15 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import com.example.eta.domain.planning.minuteOfDay
+import com.example.eta.ui.components.LocalEtaClock
+import com.example.eta.ui.components.EtaIcon
+import com.example.eta.ui.components.EtaIconImage
+import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -165,6 +174,17 @@ fun WeekTabScreen(
 
     val compact = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
 
+    val clock = LocalEtaClock.current
+    var nowMinute by remember {
+        mutableIntStateOf(clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay())
+    }
+    LaunchedEffect(clock) {
+        while (true) {
+            delay(30_000)
+            nowMinute = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay()
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         header?.invoke()
         // In a short window (a phone on its side) the header takes most of the height and
@@ -226,8 +246,7 @@ fun WeekTabScreen(
                         "Entsperrt: wiederkehrende Tasks verschieben, mit zwei Fingern länger oder " +
                             "kürzer ziehen. Geändert wird die Task selbst — alle künftigen Termine."
                     } else {
-                        "Tippen zeigt den Namen, gedrückt halten bearbeitet. Leere Stelle gedrückt " +
-                            "halten: neue wiederkehrende Task."
+                        "Tippen zeigt den Namen, gedrückt halten bearbeitet."
                     },
                     style = EtaTheme.typography.caption,
                     color = if (unlocked) EtaTheme.colors.accent else EtaTheme.colors.textMuted,
@@ -279,6 +298,10 @@ fun WeekTabScreen(
                         }
                     },
                     sleepLabels = true,
+                    // The standing week draws tasks that share an hour on top of each
+                    // other on purpose (alternating weeks); this week's days do not.
+                    splitOverlaps = view == WeekView.CURRENT,
+                    nowMinute = nowMinute.takeIf { view == WeekView.CURRENT && pageDay == state.today.dayOfWeek },
                     editable = true,
                     subtasks = state.subtasks,
                     movable = {
@@ -529,9 +552,8 @@ fun WeekTabScreen(
 private fun WeekViewSwitch(selected: WeekView, only: WeekView?, onSelect: (WeekView) -> Unit) {
     Row(
         modifier = Modifier
-            .background(EtaTheme.colors.inset, EtaTheme.shapes.pill)
-            .border(1.dp, EtaTheme.colors.panelEdge, EtaTheme.shapes.pill)
-            .padding(2.dp),
+            .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.pill)
+            .padding(EtaTheme.spacing.xs),
     ) {
         WeekView.entries.forEach { option ->
             val chosen = option == selected
@@ -541,11 +563,11 @@ private fun WeekViewSwitch(selected: WeekView, only: WeekView?, onSelect: (WeekV
             EtaText(
                 text = option.label,
                 style = EtaTheme.typography.label,
-                color = if (chosen) EtaTheme.colors.onAccent else EtaTheme.colors.textSecondary,
+                color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
                 modifier = Modifier
                     .alpha(if (offered) 1f else 0.35f)
                     .background(
-                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surfaceRaised,
+                        color = if (chosen) EtaTheme.colors.accentSoft else Color.Transparent,
                         shape = EtaTheme.shapes.pill,
                     )
                     .clickable(
@@ -563,13 +585,13 @@ private fun WeekViewSwitch(selected: WeekView, only: WeekView?, onSelect: (WeekV
 @Composable
 private fun InfoButton(onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    EtaText(
-        text = "ⓘ",
-        style = EtaTheme.typography.title,
-        color = EtaTheme.colors.accent,
+    EtaIconImage(
+        icon = EtaIcon.INFO,
+        color = EtaTheme.colors.textSecondary,
+        size = 24.dp,
         modifier = Modifier
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(EtaTheme.spacing.xs)
+            .padding(EtaTheme.spacing.sm)
             .semantics { contentDescription = "Was zeigen Aktuell und Generell?" },
     )
 }
@@ -665,7 +687,7 @@ private fun WeekdayStrip(
                 text = weekday.formatVeryShort(),
                 style = if (chosen || weekday == today) EtaTheme.typography.label else EtaTheme.typography.caption,
                 color = when {
-                    chosen -> EtaTheme.colors.onAccent
+                    chosen -> EtaTheme.colors.onHero
                     weekday == today -> EtaTheme.colors.accent
                     else -> EtaTheme.colors.textSecondary
                 },
@@ -673,12 +695,7 @@ private fun WeekdayStrip(
                 modifier = Modifier
                     .weight(1f)
                     .background(
-                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surfaceRaised,
-                        shape = EtaTheme.shapes.small,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (chosen || weekday == today) EtaTheme.colors.accent else EtaTheme.colors.panelEdge,
+                        color = if (chosen) EtaTheme.colors.hero else EtaTheme.colors.surfaceRaised,
                         shape = EtaTheme.shapes.small,
                     )
                     .clickable(
@@ -766,6 +783,11 @@ private fun WeekInfoDialog(onDismiss: () -> Unit) {
             text = "Mit dem Schloss entsperrst du die wiederkehrenden Tasks. Dann lassen sie " +
                 "sich verschieben und mit zwei Fingern verlängern oder verkürzen; gedrückt " +
                 "halten öffnet das Bearbeiten-Fenster.",
+            style = EtaTheme.typography.body,
+            color = EtaTheme.colors.textSecondary,
+        )
+        EtaText(
+            text = "Eine leere Stelle gedrückt halten legt eine neue wiederkehrende Task an.",
             style = EtaTheme.typography.body,
             color = EtaTheme.colors.textSecondary,
         )
