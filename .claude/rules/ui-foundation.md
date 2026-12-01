@@ -82,18 +82,19 @@ state, `tab` and `flow`, do the whole job, and both are `rememberSaveable` by en
 name so a rotation does not throw the screen away. Reach for a library when deep
 links or a real back stack arrive, not before.
 
-**The bar scrolls sideways and every label is drawn whole.** Six labels (seven now) sharing one
-phone width cut "Erinnerungen" and "Einstellungen" off, and a tab whose name is cut
-off is a tab the user has to guess at; each tab is now as wide as its own word
-inside a `horizontalScroll`, which is also the only shape that survives a seventh
-destination. The selected tab is measured and scrolled into view. **Since step 44 the
-user may have icons, names, or both** (`TabStyle`, *Step 44*). The default is **both**
-(`TabStyle.DEFAULT`): the icon makes the bar findable, the name keeps each destination
-readable. An install that never picked a style moves to it on update; one that did
-keeps its pick (`DesignStore`, flag `tabStyleChosen`). Icons are one per tab
+**The bar has five slots, equal in width, and nothing scrolls.** Six labels (now nine)
+in one phone width cut "Erinnerungen" and "Einstellungen" off, and a scrolling row hid
+the rest; so up to five tabs share the bar, and with more it keeps four (`pinned` in
+`EtaApp`: Dashboard, Listen, Belohn-o-mat, Erinnerungen, in that order) plus **Mehr**,
+a sheet with the others. When the open tab is behind "Mehr", that slot wears its icon
+and name. The open tab sits in a pill of `accentSoft`. **Since step 44 the user may have
+icons, names, or both** (`TabStyle`, *Step 44*). The default is **both**
+(`TabStyle.DEFAULT`). An install that never picked a style moves to it on update; one
+that did keeps its pick (`DesignStore`, flag `tabStyleChosen`). Icons are one per tab
 (`EtaIcon`); a tab without one keeps its name. Tab screens pass `bottomInset = false`
 to `EtaScreen`: the bar already sits over the navigation bar, and insetting twice
-leaves a gap.
+leaves a gap. Tests tap a tab with `ComposeTestRule.tap`, which scrolls only when
+there is something to scroll.
 
 ### Look: design direction
 

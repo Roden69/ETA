@@ -67,6 +67,9 @@ enum class EtaIcon {
 
     /** A fold: a chevron pointing down. */
     CHEVRON,
+
+    /** The rest of the destinations: three dots. */
+    MORE,
 }
 
 /** [size] is the edge of the square the glyph is drawn in; the stroke scales with it. */
@@ -225,5 +228,11 @@ private fun DrawScope.drawIcon(icon: EtaIcon, color: Color) {
         EtaIcon.CHECK -> outline(5f, 12.5f, 10f, 17.5f, 19f, 7f)
 
         EtaIcon.CHEVRON -> outline(6f, 9f, 12f, 15f, 18f, 9f)
+
+        EtaIcon.MORE -> {
+            dot(6f, 12f, 1.7f)
+            dot(12f, 12f, 1.7f)
+            dot(18f, 12f, 1.7f)
+        }
     }
 }

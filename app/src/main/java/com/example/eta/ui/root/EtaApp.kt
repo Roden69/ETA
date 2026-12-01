@@ -546,6 +546,8 @@ private fun MainScaffold(
             style = design.tabStyle,
             selectedId = tab.name,
             onSelect = { id -> savedTab = EtaTab.valueOf(id) },
+            // What is opened daily keeps its slot; the rest waits behind "Mehr".
+            pinned = listOf(EtaTab.Today, EtaTab.Lists, EtaTab.Rewards, EtaTab.Reminders).map { it.name },
         )
     }
 }

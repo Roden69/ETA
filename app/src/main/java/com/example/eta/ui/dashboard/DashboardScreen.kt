@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.graphics.Color
+import com.example.eta.ui.theme.EtaMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -153,9 +156,9 @@ fun DashboardScreen(
 }
 
 /**
- * Heute · Morgen · Woche, in the shape of the bar at the bottom of the screen:
- * the label and a short accent mark, the chosen one in the accent colour. Three
- * equal parts rather than a scrolling row — three short words always fit.
+ * Heute · Morgen · Woche as a segmented control: three equal parts in one pill,
+ * the open one filled with the hero's ink. Three short words always fit, so
+ * nothing scrolls.
  */
 @Composable
 private fun DashboardTabs(
@@ -163,52 +166,45 @@ private fun DashboardTabs(
     selected: DashboardPage,
     onSelect: (DashboardPage) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(EtaTheme.colors.surface),
-        ) {
-            pages.forEach { page ->
-                val chosen = page == selected
-                val interactionSource = remember { MutableInteractionSource() }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = { onSelect(page) },
-                        )
-                        .padding(vertical = EtaTheme.spacing.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    EtaText(
-                        text = page.label,
-                        style = if (chosen) EtaTheme.typography.label else EtaTheme.typography.caption,
-                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
+    val haptics = EtaTheme.haptics
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.sm)
+            .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.pill)
+            .padding(EtaTheme.spacing.xs),
+    ) {
+        pages.forEach { page ->
+            val chosen = page == selected
+            val fill by animateColorAsState(
+                targetValue = if (chosen) EtaTheme.colors.hero else Color.Transparent,
+                animationSpec = EtaMotion.fade(),
+                label = "segmentFill",
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .background(fill, EtaTheme.shapes.pill)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (!chosen) haptics.tick()
+                            onSelect(page)
+                        },
                     )
-                    Spacer(Modifier.height(EtaTheme.spacing.xs))
-                    Box(
-                        modifier = Modifier
-                            .width(18.dp)
-                            .height(3.dp)
-                            .background(
-                                color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surface,
-                                shape = EtaTheme.shapes.pill,
-                            ),
-                    )
-                }
+                    .padding(vertical = EtaTheme.spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                EtaText(
+                    text = page.label,
+                    style = EtaTheme.typography.bodyStrong,
+                    color = if (chosen) EtaTheme.colors.onHero else EtaTheme.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(EtaTheme.colors.border),
-        )
     }
 }
 
@@ -238,24 +234,6 @@ private fun TodayPage(
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
     ) {
         PageHeader(title = "Heute", subtitle = state.today.formatLong())
-        catchUp?.invoke()
-        featureSuggestion?.let { FeatureSuggestionCard(it) }
-
-        // First of all, because two things at the same time is the one thing on
-        // this screen that cannot wait until the evening to be noticed.
-        ConflictBox(
-            conflicts = state.conflicts,
-            today = state.today,
-            onIgnore = viewModel::dismissConflict,
-            onResolve = { date ->
-                // The planner of the day in question is the "bearbeiten" screen
-                // for a block: it is the one place a block can be moved, shortened
-                // or called off.
-                if (date == state.today) onReplanToday() else onPlanTomorrow()
-            },
-        )
-
-        CriticalBox(critical = state.critical)
 
         // Getting up and going to bed: worked out against the ticking clock, so
         // a window opens and closes at its minute.
@@ -269,13 +247,6 @@ private fun TodayPage(
                     now = now.toLocalDateTime(TimeZone.currentSystemDefault()),
                 )
             }
-        }
-        if (sleep != null) {
-            SleepCatchUpBoxes(
-                prompts = sleep,
-                onWake = viewModel::recordWake,
-                onBed = viewModel::recordBed,
-            )
         }
 
         // Recomputed as the clock ticks, so "gerade" stays true without a refresh.
@@ -303,31 +274,8 @@ private fun TodayPage(
         val timerOverflow by viewModel.timerOverflow.collectAsStateWithLifecycle()
         val timerResult by viewModel.timerResult.collectAsStateWithLifecycle()
 
-        tickingTimerId?.let { id ->
-            val entry = state.todayBlocks.firstOrNull { it.block.id == id && it.block.isOpen }
-            if (entry == null) {
-                tickingTimerId = null
-            } else {
-                TimerTickDialog(
-                    entry = entry,
-                    onDismiss = { tickingTimerId = null },
-                    onConfirm = { worked ->
-                        viewModel.completeTimerByHand(id, worked)
-                        tickingTimerId = null
-                    },
-                )
-            }
-        }
-        timerOverflow?.let { prompt ->
-            TimerOverflowDialog(
-                prompt = prompt,
-                onShorten = { viewModel.answerTimerOverflow(shorten = true) },
-                onExtend = { viewModel.answerTimerOverflow(shorten = false) },
-                onDismiss = viewModel::dismissTimerOverflow,
-            )
-        }
-        timerResult?.let { TimerResultDialog(result = it, onDismiss = viewModel::dismissTimerResult) }
-
+        // The one heavy block of the page comes first: what is happening now is the
+        // question this screen answers, and prompts and warnings follow it.
         NowBox(
             modifier = Modifier.tutorialSpot(TutorialSpot.NOW),
             current = nowAndNext.current,
@@ -355,6 +303,59 @@ private fun TodayPage(
                 }
             },
         )
+        catchUp?.invoke()
+        featureSuggestion?.let { FeatureSuggestionCard(it) }
+
+        // First of all, because two things at the same time is the one thing on
+        // this screen that cannot wait until the evening to be noticed.
+        ConflictBox(
+            conflicts = state.conflicts,
+            today = state.today,
+            onIgnore = viewModel::dismissConflict,
+            onResolve = { date ->
+                // The planner of the day in question is the "bearbeiten" screen
+                // for a block: it is the one place a block can be moved, shortened
+                // or called off.
+                if (date == state.today) onReplanToday() else onPlanTomorrow()
+            },
+        )
+
+        CriticalBox(critical = state.critical)
+
+        if (sleep != null) {
+            SleepCatchUpBoxes(
+                prompts = sleep,
+                onWake = viewModel::recordWake,
+                onBed = viewModel::recordBed,
+            )
+        }
+
+
+        tickingTimerId?.let { id ->
+            val entry = state.todayBlocks.firstOrNull { it.block.id == id && it.block.isOpen }
+            if (entry == null) {
+                tickingTimerId = null
+            } else {
+                TimerTickDialog(
+                    entry = entry,
+                    onDismiss = { tickingTimerId = null },
+                    onConfirm = { worked ->
+                        viewModel.completeTimerByHand(id, worked)
+                        tickingTimerId = null
+                    },
+                )
+            }
+        }
+        timerOverflow?.let { prompt ->
+            TimerOverflowDialog(
+                prompt = prompt,
+                onShorten = { viewModel.answerTimerOverflow(shorten = true) },
+                onExtend = { viewModel.answerTimerOverflow(shorten = false) },
+                onDismiss = viewModel::dismissTimerOverflow,
+            )
+        }
+        timerResult?.let { TimerResultDialog(result = it, onDismiss = viewModel::dismissTimerResult) }
+
 
         // Asked by the screen rather than inside the box: what is being agreed to is
         // that the task counts as done, points and all, and a button that did that

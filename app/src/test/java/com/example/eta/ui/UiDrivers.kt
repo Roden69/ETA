@@ -34,10 +34,18 @@ fun ComposeTestRule.awaitGone(text: String) {
 fun ComposeTestRule.isShown(text: String): Boolean =
     onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-/** Scrolls to the node with exactly [text] when it sits in a scrolling column, then taps it. */
+/**
+ * Scrolls to the node with exactly [text] when it sits in a scrolling column, then
+ * taps it. A node outside any scroller — a tab of the bottom bar — is tapped where it is.
+ */
 fun ComposeTestRule.tap(text: String) {
     awaitText(text)
-    node(text).performScrollTo().performClick()
+    try {
+        node(text).performScrollTo()
+    } catch (_: AssertionError) {
+        // "has no parent layout with a Scroll SemanticsAction": nothing to scroll.
+    }
+    node(text).performClick()
 }
 
 /** The node with exactly [text]; fails when there is not exactly one. */
