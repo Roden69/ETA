@@ -531,6 +531,7 @@ private fun MainScaffold(
                     },
                     onAccentChange = container.designStore::selectAccent,
                     onTabStyleChange = { chosen -> container.designStore.select(chosen) },
+                    onHapticsChange = container.designStore::selectHaptics,
                     tabs = tabs.map { it.label to it.icon },
                     onDebugReset = rootViewModel::resetEverything,
                     onOpenVacation = { flow = AppFlow.Vacation },

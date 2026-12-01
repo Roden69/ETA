@@ -70,6 +70,8 @@ data class DesignChoice(
     val accent: Int? = null,
     /** What the tab bar shows — a look, and so kept with the looks. */
     val tabStyle: TabStyle = TabStyle.DEFAULT,
+    /** Haptic and vibration feedback ([EtaHaptics]); a look-and-feel answer, so kept with the looks. */
+    val haptics: Boolean = true,
 ) {
     fun colors(systemDark: Boolean): EtaColors {
         val base = colorsOf(design, brightness.isDark(systemDark))
@@ -95,10 +97,17 @@ data class DesignChoice(
         }
 
         /** The same, with the two answers of step 44 beside them. */
-        fun fromStored(design: String?, brightness: String?, accent: Int?, tabStyle: String?): DesignChoice =
+        fun fromStored(
+            design: String?,
+            brightness: String?,
+            accent: Int?,
+            tabStyle: String?,
+            haptics: Boolean = true,
+        ): DesignChoice =
             fromStored(design, brightness).copy(
                 accent = accent,
                 tabStyle = TabStyle.entries.firstOrNull { it.name == tabStyle } ?: TabStyle.DEFAULT,
+                haptics = haptics,
             )
     }
 }
@@ -139,7 +148,23 @@ fun EtaColors.withAccent(accent: Color): EtaColors {
         accent = fitted,
         accentSoft = fitted.copy(alpha = 0.16f).compositeOver(surface),
         onAccent = onAccentFor(fitted),
+        heroAccent = accent.fittedOn(hero, minRatio = 3f),
     )
+}
+
+/**
+ * This colour moved towards white on a dark [background], or towards black on a
+ * light one, in small steps until it reaches [minRatio] there. The hue stays.
+ */
+internal fun Color.fittedOn(background: Color, minRatio: Float): Color {
+    val target = if (background.luminance() < 0.5f) Color.White else Color.Black
+    var c = this
+    var step = 0
+    while (contrastRatio(c, background) < minRatio && step < 40) {
+        step++
+        c = androidx.compose.ui.graphics.lerp(this, target, step / 40f)
+    }
+    return c
 }
 
 /** WCAG 2 contrast ratio of two colours, from 1 to 21. */
@@ -189,12 +214,12 @@ fun accentOfHue(hue: Float): Int =
     Color.hsv(hue.coerceIn(0f, 359.9f), 0.72f, 0.82f).toArgb()
 
 fun colorsOf(design: AppDesign, dark: Boolean): EtaColors = when (design) {
-    AppDesign.ETA -> if (dark) EtaRedDarkColors else EtaRedColors
+    AppDesign.ETA -> if (dark) EtaNightColors else EtaDayColors
     AppDesign.LEGACY -> if (dark) LegacyDarkColors else LegacyLightColors
 }
 
 fun shapesOf(design: AppDesign): EtaShapes = when (design) {
-    AppDesign.ETA -> EtaRedShapes
+    AppDesign.ETA -> EtaDesignShapes
     AppDesign.LEGACY -> EtaShapes()
 }
 
@@ -233,6 +258,7 @@ class DesignStore(context: Context) {
             brightness = prefs.getString(KEY_BRIGHTNESS, null),
             accent = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null,
             tabStyle = if (tabStyleChosen) prefs.getString(KEY_TAB_STYLE, null) else null,
+            haptics = prefs.getBoolean(KEY_HAPTICS, true),
         ),
     )
     val choice: StateFlow<DesignChoice> = _choice.asStateFlow()
@@ -243,6 +269,9 @@ class DesignStore(context: Context) {
 
     /** An accent of the user's own, or null for the design's. */
     fun selectAccent(accent: Int?) = store(_choice.value.copy(accent = accent))
+
+    /** Whether the phone answers taps with haptics and vibration; on unless switched off. */
+    fun selectHaptics(haptics: Boolean) = store(_choice.value.copy(haptics = haptics))
 
     fun select(tabStyle: TabStyle) {
         tabStyleChosen = true
@@ -256,6 +285,7 @@ class DesignStore(context: Context) {
             putString(KEY_TAB_STYLE, choice.tabStyle.name)
             putBoolean(KEY_TAB_STYLE_CHOSEN, tabStyleChosen)
             if (choice.accent == null) remove(KEY_ACCENT) else putInt(KEY_ACCENT, choice.accent)
+            putBoolean(KEY_HAPTICS, choice.haptics)
         }
         _choice.value = choice
     }
@@ -267,5 +297,6 @@ class DesignStore(context: Context) {
         const val KEY_ACCENT = "accent"
         const val KEY_TAB_STYLE = "tabStyle"
         const val KEY_TAB_STYLE_CHOSEN = "tabStyleChosen"
+        const val KEY_HAPTICS = "haptics"
     }
 }

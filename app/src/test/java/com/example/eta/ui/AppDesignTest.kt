@@ -5,8 +5,8 @@ import com.example.eta.ui.theme.ACCENT_PRESETS
 import com.example.eta.ui.theme.AppDesign
 import com.example.eta.ui.theme.Brightness
 import com.example.eta.ui.theme.DesignChoice
-import com.example.eta.ui.theme.EtaRedColors
-import com.example.eta.ui.theme.EtaRedDarkColors
+import com.example.eta.ui.theme.EtaDayColors
+import com.example.eta.ui.theme.EtaNightColors
 import com.example.eta.ui.theme.EtaShapes
 import com.example.eta.ui.theme.LegacyDarkColors
 import com.example.eta.ui.theme.LegacyLightColors
@@ -50,8 +50,8 @@ class AppDesignTest {
     @Test
     fun `both designs follow the phone unless told otherwise`() {
         val eta = DesignChoice(AppDesign.ETA)
-        assertEquals(EtaRedColors, eta.colors(systemDark = false))
-        assertEquals(EtaRedDarkColors, eta.colors(systemDark = true))
+        assertEquals(EtaDayColors, eta.colors(systemDark = false))
+        assertEquals(EtaNightColors, eta.colors(systemDark = true))
 
         val legacy = DesignChoice(AppDesign.LEGACY)
         assertEquals(LegacyLightColors, legacy.colors(systemDark = false))
@@ -61,8 +61,8 @@ class AppDesignTest {
     @Test
     fun `a fixed brightness holds whatever the phone says`() {
         val light = DesignChoice(AppDesign.ETA, Brightness.LIGHT)
-        assertEquals(EtaRedColors, light.colors(systemDark = true))
-        assertEquals(EtaRedColors.accent, light.colors(systemDark = true).accent)
+        assertEquals(EtaDayColors, light.colors(systemDark = true))
+        assertEquals(EtaDayColors.accent, light.colors(systemDark = true).accent)
 
         val dark = DesignChoice(AppDesign.LEGACY, Brightness.DARK)
         assertEquals(LegacyDarkColors, dark.colors(systemDark = false))
@@ -89,10 +89,10 @@ class AppDesignTest {
             }
         }
         // A pale accent is written on in the dark instead.
-        val pale = EtaRedColors.withAccent(Color(0xFFF2E36B))
+        val pale = EtaDayColors.withAccent(Color(0xFFF2E36B))
         assertEquals(Color(0xFF14142B), pale.onAccent)
         // And none is the design's own.
-        assertEquals(EtaRedColors.accent, DesignChoice(AppDesign.ETA, accent = null).colors(false).accent)
+        assertEquals(EtaDayColors.accent, DesignChoice(AppDesign.ETA, accent = null).colors(false).accent)
     }
 
     @Test
@@ -106,7 +106,7 @@ class AppDesignTest {
                 }
             }
         }
-        listOf(EtaRedColors, EtaRedDarkColors, LegacyLightColors, LegacyDarkColors).forEach { palette ->
+        listOf(EtaDayColors, EtaNightColors, LegacyLightColors, LegacyDarkColors).forEach { palette ->
             assertTrue(contrastRatio(palette.accent, palette.onAccent) >= 4.5f)
         }
     }

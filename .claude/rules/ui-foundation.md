@@ -95,6 +95,41 @@ keeps its pick (`DesignStore`, flag `tabStyleChosen`). Icons are one per tab
 to `EtaScreen`: the bar already sits over the navigation bar, and insetting twice
 leaves a gap.
 
+### Look: design direction
+
+The `ETA` design separates by **tone, not outline**: panels are `surfaceRaised` on a
+darker `background`, and `panelEdge` is transparent (`LEGACY` keeps its hairline).
+A box that carries a state passes its own colour as `borderColor`. Every rule below
+was a tell of generated UI before it was a rule.
+
+- **One hero per screen** (`EtaHero`, `colors.hero`): the block that answers "what
+  now". Ink on a light day, paper at night, `shapes.large`. Content is composed in
+  `EtaHeroTheme`, so `EtaText`, `EtaCheckbox` and `EtaButton` turn inside out with no
+  variant. Everything else is quieter: no panel for a figure that can stand on the
+  ground (`PointsBox`).
+- **Type:** Bricolage Grotesque for figures, display, title and heading; Figtree for
+  reading (`res/font`, static Latin subsets, OFL texts in `third_party/fonts/`).
+  `figure` (52 sp) is the one number a screen is about. Counters, points and clocks
+  use `tnum`. No system font.
+- **Shape carries meaning only.** Radii have jobs: `small` chips and fields,
+  `medium` panels, `large` the hero. Do not add a radius for decoration.
+- **No emoji and no text glyphs as icons** (`✓`, `·` as a bullet). Icons are
+  `EtaIcon` (Canvas, one stroke width); add a missing glyph there. `EtaIconImage`
+  takes a `size`.
+- **Motion answers a user action** and comes from `EtaMotion` (springs). Position
+  and size may overshoot, colour and opacity never do (`fade`).
+- **Haptics** through `EtaTheme.haptics` only: `tick` for small repeated gestures
+  (every `EtaButton`), `confirm` for ticking a task off, `reject` for a refused
+  action, `celebrate` (a real vibration pattern) for the rare moment. One switch
+  in the settings, "Haptik", silences all four.
+- **Forbidden:** all-caps eyebrow labels, `A · B · C` meta strings, decorative
+  gradients, one accented word in a headline, a label above a number that explains
+  itself, `→` on links.
+- **Contrast:** text 4.5:1 (`ThemeContrastTest`), icons, chart marks and focus
+  rings 3:1. `heroAccent` is the accent fitted to the hero (`fittedOn`), for bars
+  and rings, never for small text.
+- Check a changed screen on an emulator (`android screen capture`) before calling
+  it done; compilation proves nothing about looks.
 
 ### Visible German copy
 

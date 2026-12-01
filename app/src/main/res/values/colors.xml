@@ -15,7 +15,7 @@
     <color name="eta_widget_accent">#4F46E5</color>
 
     <!--
-        The same five for the Eta design, mirroring EtaRedColors. No night
+        The same five for the Eta design, mirroring EtaDayColors. No night
         variants: that design is light whatever the device says.
     -->
     <color name="eta_red_widget_surface">#FFFFFF</color>
@@ -23,7 +23,7 @@
     <color name="eta_red_widget_muted">#978D8A</color>
     <color name="eta_red_widget_accent">#E5322D</color>
 
-    <!-- And for Eta Dunkel, mirroring EtaRedDarkColors. -->
+    <!-- And for Eta Dunkel, mirroring EtaNightColors. -->
     <color name="eta_red_dark_widget_surface">#1E1A1B</color>
     <color name="eta_red_dark_widget_border">#372E2F</color>
     <color name="eta_red_dark_widget_muted">#857A78</color>

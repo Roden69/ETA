@@ -68,6 +68,8 @@ import com.example.eta.ui.components.EtaProgressBar
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.components.EtaIcon
+import com.example.eta.ui.components.EtaIconImage
 import com.example.eta.ui.components.EtaTextField
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatLong
@@ -753,12 +755,20 @@ private fun RewardStep(settlement: DailySettlement?) {
             if (settlement.legacyGross != 0.0) {
                 LedgerLine("Legacy-Verträge", settlement.legacyCredited)
                 if (settlement.crowned) {
-                    EtaText(
-                        text = "👑 ${formatPoints(settlement.legacyGross)} erarbeitet, " +
-                            "höchstens 2 werden gutgeschrieben.",
-                        style = EtaTheme.typography.caption,
-                        color = EtaTheme.colors.warning,
-                    )
+                    Row(verticalAlignment = Alignment.Top) {
+                        EtaIconImage(
+                            icon = EtaIcon.CROWN,
+                            color = EtaTheme.colors.warning,
+                            modifier = Modifier.padding(top = 1.dp, end = EtaTheme.spacing.sm),
+                            size = 16.dp,
+                        )
+                        EtaText(
+                            text = "${formatPoints(settlement.legacyGross)} erarbeitet, " +
+                                "höchstens 2 werden gutgeschrieben.",
+                            style = EtaTheme.typography.caption,
+                            color = EtaTheme.colors.warning,
+                        )
+                    }
                 }
             }
             if (settlement.freeTimeForgone != 0.0) {
@@ -954,12 +964,23 @@ private fun RewardBar(
             )
         }
         if (arrived) {
-            EtaText(
-                text = "🎉 Glückwunsch — »${reward.name}« ist erarbeitet! Nach dem " +
-                    "Abschließen kannst du sie im Belohn-o-mat einlösen.",
-                style = EtaTheme.typography.bodyStrong,
-                color = EtaTheme.colors.success,
-            )
+            val haptics = EtaTheme.haptics
+            // Once, as the bar reaches the top: the reward is the day's one real fanfare.
+            LaunchedEffect(reward.name) { haptics.celebrate() }
+            Row(verticalAlignment = Alignment.Top) {
+                EtaIconImage(
+                    icon = EtaIcon.CHECK,
+                    color = EtaTheme.colors.success,
+                    modifier = Modifier.padding(top = 2.dp, end = EtaTheme.spacing.sm),
+                    size = 20.dp,
+                )
+                EtaText(
+                    text = "Glückwunsch — »${reward.name}« ist erarbeitet! Nach dem " +
+                        "Abschließen kannst du sie im Belohn-o-mat einlösen.",
+                    style = EtaTheme.typography.bodyStrong,
+                    color = EtaTheme.colors.success,
+                )
+            }
         }
     }
 }

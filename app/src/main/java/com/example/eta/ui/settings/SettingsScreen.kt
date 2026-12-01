@@ -148,6 +148,7 @@ fun SettingsScreen(
     /** An accent of the user's own, or null for the design's. */
     onAccentChange: (Int?) -> Unit = {},
     onTabStyleChange: (TabStyle) -> Unit = {},
+    onHapticsChange: (Boolean) -> Unit = {},
     /** The tabs as the bar shows them, for the Navigation page to list. */
     tabs: List<Pair<String, EtaIcon>> = emptyList(),
     onDebugReset: (() -> Unit)? = null,
@@ -258,7 +259,7 @@ fun SettingsScreen(
                         onDiscard = viewModel::discard,
                     )
 
-                    SettingsPage.DESIGN -> DesignBox(design, onDesignChange, onBrightnessChange, onAccentChange)
+                    SettingsPage.DESIGN -> DesignBox(design, onDesignChange, onBrightnessChange, onAccentChange, onHapticsChange)
                     SettingsPage.NAVIGATION -> NavigationBox(design.tabStyle, onTabStyleChange, tabs)
                     SettingsPage.ALARMS -> AlarmBox(alarms)
                     SettingsPage.CALENDAR -> CalendarSettingsBox(calendarViewModel)
@@ -478,6 +479,7 @@ private fun DesignBox(
     onDesignChange: (AppDesign) -> Unit,
     onBrightnessChange: (Brightness) -> Unit,
     onAccentChange: (Int?) -> Unit,
+    onHapticsChange: (Boolean) -> Unit,
 ) {
     EtaSurface(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
@@ -507,6 +509,13 @@ private fun DesignBox(
             }
 
             AccentField(choice = choice, onAccentChange = onAccentChange)
+
+            CheckRow(
+                checked = choice.haptics,
+                onCheckedChange = onHapticsChange,
+                label = "Haptik",
+                hint = "Das Handy antwortet auf Antippen, Abhaken und Abschlüsse mit Vibration.",
+            )
         }
     }
 }

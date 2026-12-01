@@ -59,7 +59,12 @@ import com.example.eta.domain.planning.notesInOrder
 import com.example.eta.domain.growth.quantityLabel
 import com.example.eta.domain.planning.snapToGrid
 import com.example.eta.domain.planning.startMinute
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.components.EtaIcon
+import com.example.eta.ui.components.EtaIconImage
 import com.example.eta.ui.components.QuantityText
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatShort
@@ -608,13 +613,17 @@ private fun FreedStretch(entry: BlockWithItem, minutePx: Float) {
             .padding(horizontal = EtaTheme.spacing.sm),
         contentAlignment = Alignment.CenterStart,
     ) {
-        EtaText(
-            text = "✓ ${entry.item.name} · frei",
-            style = EtaTheme.typography.caption,
-            color = EtaTheme.colors.success,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            EtaIconImage(icon = EtaIcon.CHECK, color = EtaTheme.colors.success, size = 12.dp)
+            Spacer(Modifier.width(EtaTheme.spacing.xs))
+            EtaText(
+                text = "${entry.item.name} · frei",
+                style = EtaTheme.typography.caption,
+                color = EtaTheme.colors.success,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

@@ -68,6 +68,7 @@ fun EtaButton(
     )
 
     val shape = EtaTheme.shapes.medium
+    val haptics = EtaTheme.haptics
     val background = when (style) {
         EtaButtonStyle.Primary -> EtaTheme.colors.accent
         EtaButtonStyle.Secondary -> EtaTheme.colors.surface
@@ -94,14 +95,17 @@ fun EtaButton(
                 indication = null,
                 enabled = enabled,
                 onLongClick = onLongClick,
-                onClick = onClick,
+                onClick = {
+                    haptics.tick()
+                    onClick()
+                },
             )
-            .padding(PaddingValues(horizontal = 20.dp, vertical = 12.dp)),
+            .padding(PaddingValues(horizontal = 22.dp, vertical = 13.dp)),
         contentAlignment = Alignment.Center,
     ) {
         EtaText(
             text = text,
-            style = EtaTheme.typography.label,
+            style = EtaTheme.typography.bodyStrong,
             color = contentColor,
         )
     }

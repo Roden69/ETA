@@ -56,6 +56,11 @@ import com.example.eta.ui.components.EtaCheckbox
 import com.example.eta.ui.components.EtaStepperButton
 import com.example.eta.ui.components.EtaSurface
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.components.EtaHero
+import com.example.eta.ui.components.EtaIcon
+import com.example.eta.ui.components.EtaIconImage
+import com.example.eta.ui.components.EtaProgressBar
+import com.example.eta.domain.planning.startMinute
 import com.example.eta.ui.components.rememberFold
 import com.example.eta.ui.components.ReportToTutorial
 import com.example.eta.domain.tutorial.TutorialSignal
@@ -200,7 +205,7 @@ fun NowBox(
     // a page the user turned to.
     if (settled) ReportToTutorial(TutorialSignal.NOW_PAGE, pagerState.currentPage.toString())
 
-    EtaSurface(modifier = modifier.fillMaxWidth()) {
+    EtaHero(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 EtaText(
@@ -245,8 +250,8 @@ fun NowBox(
                         } else {
                             "Für heute ist nichts mehr geplant."
                         },
-                        style = EtaTheme.typography.body,
-                        color = EtaTheme.colors.textMuted,
+                        style = EtaTheme.typography.title,
+                        color = EtaTheme.colors.textSecondary,
                     )
                 } else {
                     val running = page == 0
@@ -316,7 +321,36 @@ private fun NowLine(
     val timed = timer != null && entry.item.timerTask
     val routine = entry.item.routineMode && steps.isNotEmpty()
 
+    val (spanStart, spanEnd) = when (now.phase) {
+        BlockPhase.TRAVEL -> block.containerStartMinute() to block.startMinute()
+        BlockPhase.TASK -> block.startMinute() to block.endMinute()
+        BlockPhase.RETURN -> block.returnStartMinute() to block.breakStartMinute()
+        BlockPhase.BREAK -> block.breakStartMinute() to block.containerEndMinute()
+    }
+    // What the eye is meant to land on: the minutes left of what is running, or
+    // until what comes next begins.
+    val minutes = (if (running) spanEnd - minuteOfDay else spanStart - minuteOfDay).coerceAtLeast(0)
+
     Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            EtaText(
+                text = if (minutes < 60) "$minutes" else "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}",
+                style = EtaTheme.typography.figure,
+            )
+            Spacer(Modifier.width(EtaTheme.spacing.sm))
+            EtaText(
+                text = (if (minutes < 60) "min" else "Std.") + if (running) " noch" else " bis zum Start",
+                style = EtaTheme.typography.heading,
+                color = EtaTheme.colors.textSecondary,
+                modifier = Modifier.padding(bottom = 9.dp),
+            )
+        }
+        if (running && spanEnd > spanStart) {
+            EtaProgressBar(
+                fraction = (minuteOfDay - spanStart).toFloat() / (spanEnd - spanStart),
+                modifier = Modifier.padding(vertical = EtaTheme.spacing.xs),
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -335,23 +369,7 @@ private fun NowLine(
         EtaText(
             // The stretch that is actually meant: the journey's own quarter of an
             // hour, not the appointment it leads to.
-            text = when (now.phase) {
-                BlockPhase.TRAVEL ->
-                    "${minuteToLocalTime(block.containerStartMinute()).formatClock()} – " +
-                        block.start.formatClock()
-
-                BlockPhase.TASK ->
-                    "${block.start.formatClock()} – " +
-                        minuteToLocalTime(block.endMinute()).formatClock()
-
-                BlockPhase.RETURN ->
-                    "${minuteToLocalTime(block.returnStartMinute()).formatClock()} – " +
-                        minuteToLocalTime(block.breakStartMinute()).formatClock()
-
-                BlockPhase.BREAK ->
-                    "${minuteToLocalTime(block.breakStartMinute()).formatClock()} – " +
-                        minuteToLocalTime(block.containerEndMinute()).formatClock()
-            },
+            text = "${minuteToLocalTime(spanStart).formatClock()} – ${minuteToLocalTime(spanEnd).formatClock()}",
             style = EtaTheme.typography.bodyStrong,
             color = EtaTheme.colors.textSecondary,
         )
@@ -419,8 +437,8 @@ private fun NowLine(
         } else if (running && now.phase == BlockPhase.TASK && block.isOpen) {
             EtaButton(
                 text = if (steps.isEmpty()) "Erledigt" else "Gruppe erledigt",
-                style = EtaButtonStyle.Secondary,
-                modifier = Modifier.fillMaxWidth(),
+                style = EtaButtonStyle.Primary,
+                modifier = Modifier.fillMaxWidth().padding(top = EtaTheme.spacing.sm),
                 onClick = onConfirm,
             )
         }
@@ -472,8 +490,14 @@ private fun RoutineSteps(
 
     progress.previous?.let { previous ->
         Row(verticalAlignment = Alignment.CenterVertically) {
+            EtaIconImage(
+                icon = EtaIcon.CHECK,
+                color = EtaTheme.colors.textMuted,
+                size = 14.dp,
+            )
+            Spacer(Modifier.width(EtaTheme.spacing.xs))
             EtaText(
-                text = "✓ ${previous.name}${stamp(previous.id)}",
+                text = "${previous.name}${stamp(previous.id)}",
                 style = EtaTheme.typography.caption,
                 color = EtaTheme.colors.textMuted,
                 modifier = Modifier.weight(1f),
@@ -570,10 +594,10 @@ fun PhaseBox(
 
     EtaSurface(
         modifier = modifier.fillMaxWidth(),
+        color = if (phase.isComplete) EtaTheme.colors.successSoft else EtaTheme.colors.surfaceRaised,
         borderColor = when {
-            phase.isComplete -> EtaTheme.colors.success
             insistent -> EtaTheme.colors.warning
-            else -> EtaTheme.colors.border
+            else -> EtaTheme.colors.panelEdge
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
@@ -652,11 +676,17 @@ private fun StreakBadge(streak: Streak) {
     }
 
     Column(horizontalAlignment = Alignment.End) {
-        EtaText(
-            text = if (streak.isBroken) "—" else "🔥 ${streak.length}",
-            style = EtaTheme.typography.title,
-            color = colour,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!streak.isBroken) {
+                EtaIconImage(icon = EtaIcon.FLAME, color = colour, size = 22.dp)
+                Spacer(Modifier.width(EtaTheme.spacing.xs))
+            }
+            EtaText(
+                text = if (streak.isBroken) "—" else "${streak.length}",
+                style = EtaTheme.typography.title.copy(fontFeatureSettings = "tnum"),
+                color = colour,
+            )
+        }
         EtaText(
             text = when {
                 streak.isBroken -> "keine Serie"
@@ -691,23 +721,35 @@ fun PointsBox(
     crowned: Boolean = false,
     onLongPress: () -> Unit = {},
 ) {
-    EtaSurface(
+    // No panel: the account is read at a glance and the hero above it is the
+    // heavy block, so the balance stands on the ground in large figures.
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = EtaTheme.spacing.xs)
             .pointerInput(Unit) { detectTapGestures(onLongPress = { onLongPress() }) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(modifier = Modifier.weight(1f)) {
-                    EtaText(
-                        text = if (crowned) "Punktestand 👑" else "Punktestand",
-                        style = EtaTheme.typography.label,
-                        color = EtaTheme.colors.textSecondary,
-                    )
-                    Spacer(Modifier.size(EtaTheme.spacing.xs))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        EtaText(
+                            text = "Punktestand",
+                            style = EtaTheme.typography.label,
+                            color = EtaTheme.colors.textSecondary,
+                        )
+                        if (crowned) {
+                            Spacer(Modifier.width(EtaTheme.spacing.xs))
+                            EtaIconImage(
+                                icon = EtaIcon.CROWN,
+                                color = EtaTheme.colors.warning,
+                                size = 16.dp,
+                            )
+                        }
+                    }
                     EtaText(
                         text = formatPoints(balance),
-                        style = EtaTheme.typography.display,
+                        style = EtaTheme.typography.display.copy(fontFeatureSettings = "tnum"),
                         color = if (balance < 0) {
                             EtaTheme.colors.danger
                         } else {
