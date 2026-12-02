@@ -44,6 +44,11 @@ it twice; the ViewModel's click guard is only the first line of protection.
 The earlier phrase route for older days (`TECHNISCHE SCHWIERIGKEITEN`, "Offene Tage" in
 the settings tab) is gone: an evening older than yesterday cannot be made up.
 
+**"Ausrangieren" ends the whole standing task** (issue #63), as "Beenden" on the Listen tab
+does: `ReevaluationViewModel.retireRecurring` retires every weekday row of the group through
+`RecurringTaskService.endGroup` and re-arms the task alarms. The row then reads
+"Ausrangiert" instead of offering the button again.
+
 **"Nachholen" puts the task into the week list.** On the evening, a dropped occurrence
 of a one-off ToDo offers "Nachholen" (`MakeUpOffer`); a dropped occurrence of a
 standing task offers nothing (`consequenceOf`: `NONE`), because its next occurrence

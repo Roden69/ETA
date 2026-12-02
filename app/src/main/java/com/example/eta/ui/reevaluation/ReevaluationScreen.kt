@@ -1109,11 +1109,21 @@ private fun RecurringStep(state: ReevaluationUiState, viewModel: ReevaluationVie
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    EtaButton(
-                        text = "Ausrangieren",
-                        style = EtaButtonStyle.Secondary,
-                        onClick = { viewModel.retireRecurring(item) },
-                    )
+                    if (item.completedAt != null) {
+                        // The tap has to be seen to have worked: the row stays, and
+                        // says what happened instead of offering the button again.
+                        EtaText(
+                            text = "Ausrangiert",
+                            style = EtaTheme.typography.body,
+                            color = EtaTheme.colors.success,
+                        )
+                    } else {
+                        EtaButton(
+                            text = "Ausrangieren",
+                            style = EtaButtonStyle.Secondary,
+                            onClick = { viewModel.retireRecurring(item) },
+                        )
+                    }
                 }
             }
         }

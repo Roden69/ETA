@@ -361,6 +361,8 @@ internal fun reevaluationViewModelFactory(container: AppContainer, date: LocalDa
                 itemRepository = container.itemRepository,
                 dayClosingService = container.dayClosingService,
                 subtaskRepository = container.subtaskRepository,
+                recurringTaskService = container.recurringTaskService,
+                taskStartCoordinator = container.taskStartCoordinator,
                 clock = container.clock,
                 timeZone = container.timeZone,
             )
