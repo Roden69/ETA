@@ -1,7 +1,7 @@
 package com.example.eta.alarm
 
 import android.content.Context
-import com.example.eta.R
+import com.example.eta.domain.audio.SoundSlot
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.repository.PlanRepository
 import com.example.eta.data.repository.SetupRepository
@@ -117,14 +117,14 @@ class TaskStartCoordinator(
         }
     }
 
-    private fun soundOf(kind: TaskEventKind): Int = when (kind) {
-        TaskEventKind.START -> R.raw.task_start
-        TaskEventKind.END -> R.raw.task_end
-        TaskEventKind.STILL_ACTIVE -> R.raw.still_active
-        TaskEventKind.POMODORO_PAUSE -> R.raw.pom_pause_start
-        TaskEventKind.POMODORO_WORK -> R.raw.pom_work_start
+    private fun soundOf(kind: TaskEventKind): SoundSlot = when (kind) {
+        TaskEventKind.START -> SoundSlot.TASK_START
+        TaskEventKind.END -> SoundSlot.TASK_END
+        TaskEventKind.STILL_ACTIVE -> SoundSlot.STILL_ACTIVE
+        TaskEventKind.POMODORO_PAUSE -> SoundSlot.POMODORO_PAUSE
+        TaskEventKind.POMODORO_WORK -> SoundSlot.POMODORO_WORK
         // The user's choice: the timer running out sounds like a pause beginning.
-        TaskEventKind.TIMER_DONE -> R.raw.pom_pause_start
+        TaskEventKind.TIMER_DONE -> SoundSlot.POMODORO_PAUSE
     }
 
     /** Zero while the question is switched off, which asks nothing. */

@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.eta.ui.theme.EtaMotion
 import com.example.eta.ui.theme.EtaTheme
 
 /** How much a button shrinks while held. Small enough to feel physical, not bouncy. */
@@ -59,18 +61,22 @@ fun EtaButton(
     style: EtaButtonStyle = EtaButtonStyle.Primary,
     /** A second meaning behind a long press; null leaves the button a plain one. */
     onLongClick: (() -> Unit)? = null,
+    /** For a button repeated down a list, where full-size ones would outweigh the rows. */
+    compact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) PRESSED_SCALE else 1f,
+        animationSpec = EtaMotion.press(),
         label = "buttonScale",
     )
 
     val shape = EtaTheme.shapes.medium
+    val haptics = EtaTheme.haptics
     val background = when (style) {
         EtaButtonStyle.Primary -> EtaTheme.colors.accent
-        EtaButtonStyle.Secondary -> EtaTheme.colors.surface
+        EtaButtonStyle.Secondary -> EtaTheme.colors.inset
     }
     val contentColor = when (style) {
         EtaButtonStyle.Primary -> EtaTheme.colors.onAccent
@@ -82,9 +88,10 @@ fun EtaButton(
             .scale(scale)
             .alpha(if (enabled) 1f else 0.45f)
             .background(color = background, shape = shape)
+            // Tone, not outline, in the ETA design (panelEdge is transparent there).
             .then(
                 if (style == EtaButtonStyle.Secondary) {
-                    Modifier.border(1.dp, EtaTheme.colors.border, shape)
+                    Modifier.border(1.dp, EtaTheme.colors.panelEdge, shape)
                 } else {
                     Modifier
                 },
@@ -94,14 +101,23 @@ fun EtaButton(
                 indication = null,
                 enabled = enabled,
                 onLongClick = onLongClick,
-                onClick = onClick,
+                onClick = {
+                    haptics.tick()
+                    onClick()
+                },
             )
-            .padding(PaddingValues(horizontal = 20.dp, vertical = 12.dp)),
+            .padding(
+                if (compact) {
+                    PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                } else {
+                    PaddingValues(horizontal = 22.dp, vertical = 13.dp)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         EtaText(
             text = text,
-            style = EtaTheme.typography.label,
+            style = if (compact) EtaTheme.typography.label.copy(fontWeight = FontWeight.SemiBold) else EtaTheme.typography.bodyStrong,
             color = contentColor,
         )
     }
@@ -157,7 +173,7 @@ fun EtaHoldButton(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(color = EtaTheme.colors.surface, shape = shape)
+            .background(color = EtaTheme.colors.inset, shape = shape)
             .drawBehind {
                 if (fill.value > 0f) {
                     drawRect(
@@ -166,7 +182,7 @@ fun EtaHoldButton(
                     )
                 }
             }
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .border(1.dp, EtaTheme.colors.panelEdge, shape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {

@@ -34,7 +34,7 @@ import com.example.eta.ui.components.EtaSignaturePad
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.components.EtaTextField
 import com.example.eta.ui.format.formatLong
-import com.example.eta.ui.format.formatPoints
+import com.example.eta.ui.format.formatPointsWithUnit
 import com.example.eta.ui.theme.EtaTheme
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -140,7 +140,7 @@ fun SignContractDialog(
 
                 EtaSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = EtaTheme.colors.surface,
+                    color = EtaTheme.colors.inset,
                     contentPadding = EtaTheme.spacing.md,
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
@@ -168,7 +168,7 @@ fun SignContractDialog(
 
                 if (LocalPointsVisible.current) {
                     EtaText(
-                        text = "Ein gehaltener Tag bringt ${formatPoints(effort.pointsPerDay)} Punkte.",
+                        text = "Ein gehaltener Tag bringt ${formatPointsWithUnit(effort.pointsPerDay)}.",
                         style = EtaTheme.typography.caption,
                         color = EtaTheme.colors.textMuted,
                     )

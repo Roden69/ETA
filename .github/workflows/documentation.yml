@@ -39,6 +39,12 @@ jobs:
         run: python scripts/documentation.py check
       - name: Check documentation tooling behavior
         run: python -m unittest discover -s scripts/tests -v
+      - name: Check commit subjects of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+          HEAD_REVISION: ${{ github.event.pull_request.head.sha }}
+        run: python scripts/release_notes.py check --base "$BASE_REVISION" --to "$HEAD_REVISION"
       - name: Report affected documentation
         if: github.event_name == 'pull_request'
         env:

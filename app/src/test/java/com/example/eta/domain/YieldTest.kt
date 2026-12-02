@@ -156,4 +156,14 @@ class YieldTest {
 
         assertFalse(imported.isMovable)
     }
+
+    @Test
+    fun `the planner drags every block except a calendar appointment`() {
+        val item = todo(Category.FOKUS)
+
+        assertTrue(block(item.id, 1.hours, BlockOrigin.RECURRING).isDraggable)
+        assertTrue(block(item.id, 1.hours, BlockOrigin.DRAGGED).isDraggable)
+        assertFalse(block(item.id, 1.hours, BlockOrigin.CALENDAR_IMPORT).isDraggable)
+        assertFalse(block(item.id, 1.hours, BlockOrigin.CALENDAR_IMPORT).copy(flexible = true).isDraggable)
+    }
 }

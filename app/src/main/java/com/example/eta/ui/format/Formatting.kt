@@ -123,8 +123,15 @@ fun formatCountdown(target: Instant, now: Instant): String {
 
 /** Points, trimmed of a pointless ".0" — the scale uses halves throughout. */
 fun formatPoints(value: Double): String {
-    val rounded = Math.round(value * 10.0) / 10.0
+    // Half away from zero, so 2.25 and -2.25 read 2.3 and -2.3 (Math.round alone would give -2.2).
+    val rounded = Math.copySign(Math.round(Math.abs(value) * 10.0) / 10.0, value)
     return if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
+}
+
+/** "1 Punkt", "1.5 Punkte": the noun follows the number as [formatPoints] prints it. */
+fun formatPointsWithUnit(value: Double): String {
+    val text = formatPoints(value)
+    return "$text ${if (text == "1") "Punkt" else "Punkte"}"
 }
 
 /** A change of points: "+1.5", "-5", "0". The minus comes from [formatPoints]. */

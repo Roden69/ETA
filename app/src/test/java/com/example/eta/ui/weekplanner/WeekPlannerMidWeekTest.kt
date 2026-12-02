@@ -144,8 +144,8 @@ class WeekPlannerMidWeekTest {
         compose.awaitText("Offen aus der letzten Woche")
         compose.node("In diese Woche übernehmen").performScrollTo().assertIsDisplayed()
         compose.node("Zurück in die Sammelliste").assertIsDisplayed()
-        // The goal sits in the week's stage, so its name also appears in the week column.
-        compose.onAllNodesWithText("Altes Ziel").assertCountEquals(2)
+        // The goal sits in the week's stage but is listed once, among the open goals.
+        compose.onAllNodesWithText("Altes Ziel").assertCountEquals(1)
         compose.node("Erst abarbeiten, dann Neues").performScrollTo().assertIsDisplayed()
         compose.node(
             "Erst das offene Ziel der letzten Woche verplanen oder zurückgeben. " +

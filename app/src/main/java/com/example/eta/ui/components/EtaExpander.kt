@@ -69,11 +69,7 @@ fun EtaExpander(
                 }
             }
             Spacer(Modifier.size(EtaTheme.spacing.sm))
-            EtaText(
-                text = if (expanded) "▴" else "▾",
-                style = EtaTheme.typography.label,
-                color = EtaTheme.colors.textMuted,
-            )
+            EtaChevron(expanded = expanded)
         }
 
         if (expanded) {

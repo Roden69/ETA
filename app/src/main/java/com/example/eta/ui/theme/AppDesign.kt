@@ -9,6 +9,8 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The looks the app can wear, chosen in the settings.
@@ -68,6 +70,8 @@ data class DesignChoice(
     val accent: Int? = null,
     /** What the tab bar shows — a look, and so kept with the looks. */
     val tabStyle: TabStyle = TabStyle.DEFAULT,
+    /** Haptic and vibration feedback ([EtaHaptics]); a look-and-feel answer, so kept with the looks. */
+    val haptics: Boolean = true,
 ) {
     fun colors(systemDark: Boolean): EtaColors {
         val base = colorsOf(design, brightness.isDark(systemDark))
@@ -93,10 +97,17 @@ data class DesignChoice(
         }
 
         /** The same, with the two answers of step 44 beside them. */
-        fun fromStored(design: String?, brightness: String?, accent: Int?, tabStyle: String?): DesignChoice =
+        fun fromStored(
+            design: String?,
+            brightness: String?,
+            accent: Int?,
+            tabStyle: String?,
+            haptics: Boolean = true,
+        ): DesignChoice =
             fromStored(design, brightness).copy(
                 accent = accent,
                 tabStyle = TabStyle.entries.firstOrNull { it.name == tabStyle } ?: TabStyle.DEFAULT,
+                haptics = haptics,
             )
     }
 }
@@ -127,15 +138,60 @@ enum class TabStyle(val label: String) {
  * Three tokens move together, or the accent would sit on tokens tuned for
  * another colour: the accent itself, the wash behind accented things — the
  * accent thinned onto the palette's own surface, so it is right by day and by
- * night — and what is written **on** the accent, black or white by whichever
- * the colour is far enough from. Nothing else changes: the category colours,
+ * night — and what is written **on** the accent, the dark ink or white by
+ * whichever reads better ([onAccentFor]). Nothing else changes: the category colours,
  * the warnings and the launch screen are not the accent's.
  */
-fun EtaColors.withAccent(accent: Color): EtaColors = copy(
-    accent = accent,
-    accentSoft = accent.copy(alpha = 0.16f).compositeOver(surface),
-    onAccent = if (accent.luminance() > 0.45f) Color(0xFF14142B) else Color.White,
-)
+fun EtaColors.withAccent(accent: Color): EtaColors {
+    val fitted = accent.darkenedForLabel()
+    return copy(
+        accent = fitted,
+        accentSoft = fitted.copy(alpha = 0.16f).compositeOver(surface),
+        onAccent = onAccentFor(fitted),
+        heroAccent = accent.fittedOn(hero, minRatio = 3f),
+    )
+}
+
+/**
+ * This colour moved towards white on a dark [background], or towards black on a
+ * light one, in small steps until it reaches [minRatio] there. The hue stays.
+ */
+internal fun Color.fittedOn(background: Color, minRatio: Float): Color {
+    val target = if (background.luminance() < 0.5f) Color.White else Color.Black
+    var c = this
+    var step = 0
+    while (contrastRatio(c, background) < minRatio && step < 40) {
+        step++
+        c = androidx.compose.ui.graphics.lerp(this, target, step / 40f)
+    }
+    return c
+}
+
+/** WCAG 2 contrast ratio of two colours, from 1 to 21. */
+fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (max(la, lb) + 0.05f) / (min(la, lb) + 0.05f)
+}
+
+private val ON_ACCENT_INK = Color(0xFF14142B)
+
+/** The label colour that reads better on [accent]: the dark ink or white, by contrast ratio. */
+fun onAccentFor(accent: Color): Color =
+    if (contrastRatio(accent, ON_ACCENT_INK) >= contrastRatio(accent, Color.White)) ON_ACCENT_INK else Color.White
+
+/**
+ * The accent, darkened in steps until white label text reaches 4.5:1 when neither
+ * label colour does. Mid-tones (roughly luminance 0.18 to 0.21) fall between white
+ * and the dark ink, so the hue is kept and only the lightness moves.
+ */
+private fun Color.darkenedForLabel(): Color {
+    var c = this
+    while (contrastRatio(c, onAccentFor(c)) < 4.5f) {
+        c = Color(c.red * 0.98f, c.green * 0.98f, c.blue * 0.98f, c.alpha)
+    }
+    return c
+}
 
 /**
  * The accents offered as swatches, beside the free choice of a hue.
@@ -158,12 +214,12 @@ fun accentOfHue(hue: Float): Int =
     Color.hsv(hue.coerceIn(0f, 359.9f), 0.72f, 0.82f).toArgb()
 
 fun colorsOf(design: AppDesign, dark: Boolean): EtaColors = when (design) {
-    AppDesign.ETA -> if (dark) EtaRedDarkColors else EtaRedColors
+    AppDesign.ETA -> if (dark) EtaNightColors else EtaDayColors
     AppDesign.LEGACY -> if (dark) LegacyDarkColors else LegacyLightColors
 }
 
 fun shapesOf(design: AppDesign): EtaShapes = when (design) {
-    AppDesign.ETA -> EtaRedShapes
+    AppDesign.ETA -> EtaDesignShapes
     AppDesign.LEGACY -> EtaShapes()
 }
 
@@ -202,6 +258,7 @@ class DesignStore(context: Context) {
             brightness = prefs.getString(KEY_BRIGHTNESS, null),
             accent = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null,
             tabStyle = if (tabStyleChosen) prefs.getString(KEY_TAB_STYLE, null) else null,
+            haptics = prefs.getBoolean(KEY_HAPTICS, true),
         ),
     )
     val choice: StateFlow<DesignChoice> = _choice.asStateFlow()
@@ -212,6 +269,9 @@ class DesignStore(context: Context) {
 
     /** An accent of the user's own, or null for the design's. */
     fun selectAccent(accent: Int?) = store(_choice.value.copy(accent = accent))
+
+    /** Whether the phone answers taps with haptics and vibration; on unless switched off. */
+    fun selectHaptics(haptics: Boolean) = store(_choice.value.copy(haptics = haptics))
 
     fun select(tabStyle: TabStyle) {
         tabStyleChosen = true
@@ -225,6 +285,7 @@ class DesignStore(context: Context) {
             putString(KEY_TAB_STYLE, choice.tabStyle.name)
             putBoolean(KEY_TAB_STYLE_CHOSEN, tabStyleChosen)
             if (choice.accent == null) remove(KEY_ACCENT) else putInt(KEY_ACCENT, choice.accent)
+            putBoolean(KEY_HAPTICS, choice.haptics)
         }
         _choice.value = choice
     }
@@ -236,5 +297,6 @@ class DesignStore(context: Context) {
         const val KEY_ACCENT = "accent"
         const val KEY_TAB_STYLE = "tabStyle"
         const val KEY_TAB_STYLE_CHOSEN = "tabStyleChosen"
+        const val KEY_HAPTICS = "haptics"
     }
 }

@@ -152,8 +152,14 @@ where only one does the group inherits it and there is nothing to ask.
   invite ticking off what has not happened.
 - **A confirmation button** sits under the running task ("Gruppe erledigt" where there
   are steps), only during the task itself — confirming a journey or a break would be
-  confirming the frame rather than the thing — and the screen asks again, naming the
-  steps still open and saying that points are booked in the evening.
+  confirming the frame rather than the thing. With steps still open it, and a tick of
+  the task in "Heute anstehend", open `SubtaskCheckDialog` first (a Timer-Task keeps
+  its own dialogs): the steps with checkboxes, "Alle abhaken", "Erledigt" for the task
+  itself and "Abbrechen". A step ticked there is written at once, so every way out
+  keeps it; only "Erledigt" touches the task, and points are still booked in the
+  evening. A finished block with steps open shows "n Schritte abhaken" in the list,
+  which opens the same dialog without the task's own tick — for the rest of the day.
+  The tick is stamped with the time it is made, never backdated.
 - **Then the follow-up question**, from that button and from a tick in "Heute
   anstehend" alike: *Plan beibehalten · Task vorziehen · Pause einfügen, dann
   vorziehen*. Asked only where the tick is about now: a block on another day is being

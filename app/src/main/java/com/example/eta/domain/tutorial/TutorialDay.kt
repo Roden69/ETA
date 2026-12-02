@@ -1,9 +1,13 @@
 package com.example.eta.domain.tutorial
 
+import com.example.eta.domain.model.BlockOrigin
 import com.example.eta.domain.model.Category
 import com.example.eta.domain.model.Item
 import com.example.eta.domain.model.ItemRole
+import com.example.eta.domain.model.PlannedBlock
+import com.example.eta.domain.model.Priority
 import com.example.eta.domain.model.RecurrenceRule
+import com.example.eta.domain.model.Stage
 import com.example.eta.domain.setup.HousekeepingPlan
 import com.example.eta.domain.setup.UserSetup
 import com.example.eta.domain.setup.WeeklySlot
@@ -13,6 +17,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /** Every example task carries this prefix, which is how the user's own are told apart. */
@@ -29,11 +34,11 @@ const val TUTORIAL_AFTERNOON_ID = TUTORIAL_ITEM_ID_PREFIX + "work-afternoon"
  * The example day's own tasks: breakfast behind, work running at
  * [TUTORIAL_MORNING], the cat next, a mail after it, and work again until five.
  *
- * All of them are **standing** tasks. The mail has to be one for the evening to
- * offer "Nachholen" — a dropped ToDo simply goes back to the Sammelliste and is
- * asked nothing — so it is a weekly mail, on whatever weekday the tutorial runs.
- * The others repeat daily, which is what puts them on tomorrow as well and
- * gives the day planner something to plan around.
+ * All but the mail are **standing** tasks. The mail is a one-off ToDo planned for
+ * today ([tutorialMailBlock]): the evening offers "Nachholen" for a dropped ToDo and
+ * not for a dropped standing task, and the lesson is that question. The others
+ * repeat daily, which is what puts them on tomorrow as well and gives the day
+ * planner something to plan around.
  *
  * They stand **between** what an ordinary setup lays down — see [tutorialSetup]
  * — and the hours are chosen around it: breakfast after the morning routine,
@@ -71,15 +76,14 @@ fun tutorialItems(today: DayOfWeek, now: Instant): List<Item> = listOf(
         estimatedDuration = 15.minutes,
         now = now,
     ),
-    Item.newRecurring(
-        id = TUTORIAL_MAIL_ID,
+    Item.newTodo(
         name = "Mail versenden",
         category = Category.FOKUS,
-        recurrenceRule = RecurrenceRule.Weekly(today),
-        startTime = LocalTime(12, 30),
+        priority = Priority.MUST,
+        targetDate = null,
         estimatedDuration = 30.minutes,
         now = now,
-    ),
+    ).copy(id = TUTORIAL_MAIL_ID, stage = Stage.DAY),
     // The same name on purpose: it is the one job, before and after lunch.
     Item.newRecurring(
         id = TUTORIAL_AFTERNOON_ID,
@@ -91,6 +95,17 @@ fun tutorialItems(today: DayOfWeek, now: Instant): List<Item> = listOf(
         estimatedDuration = 4.hours,
         now = now,
     ),
+)
+
+/** The mail's one block: today, in the lunch hour, between the cat and the afternoon's work. */
+fun tutorialMailBlock(today: LocalDate, now: Instant): PlannedBlock = PlannedBlock(
+    itemId = TUTORIAL_MAIL_ID,
+    date = today,
+    start = LocalTime(12, 30),
+    plannedDuration = 30.minutes,
+    origin = BlockOrigin.DRAGGED,
+    createdAt = now,
+    updatedAt = now,
 )
 
 /**

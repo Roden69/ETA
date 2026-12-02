@@ -6,6 +6,7 @@ import com.example.eta.domain.chain.isWaitingFollowUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +57,7 @@ import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaDialog
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
+import com.example.eta.ui.components.EtaChevron
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.components.SwipeRightToAct
 import com.example.eta.ui.components.rememberFold
@@ -113,6 +116,8 @@ fun SmartListsScreen(
     var confirming by remember { mutableStateOf<PendingAction?>(null) }
     // Standing tasks are opened as a group, one entry per task rather than per weekday.
     var openedGroup by remember { mutableStateOf<RecurringGroup?>(null) }
+    // The standing task picked in the week picture, by name.
+    var standingSelected by rememberSaveable { mutableStateOf<String?>(null) }
     var editingGroup by remember { mutableStateOf<RecurringGroup?>(null) }
     // A second time slot for a routine: opens the create form on a copy of it.
     var addingSlotOf by remember { mutableStateOf<RecurringGroup?>(null) }
@@ -257,25 +262,17 @@ fun SmartListsScreen(
                         opened = OpenedRow(entry.item, detail, editable = true)
                     }
                 }
-                // Each task in its colour: the legend under the chart names them.
-                val taskSpans = remember(state.definitions) { weekTaskSpans(state.definitions) }
-                WeekSchemeChart(
-                    booked = booked,
-                    tasks = taskSpans.mapValues { (_, spans) ->
-                        spans.map { (range, item) -> ChartBar(range, colorOf(item), item.name) }
-                    },
-                )
-                // One line per variant, the name in front of its days and hour — see
-                // `recurringTasks` for why, and for the order.
+                // Each task once; picking one shows it in the week below (`StandingWeek`).
                 val tasks = remember(state.recurring) { recurringTasks(state.recurring) }
-                EtaText(
-                    text = "Nach der frühesten Uhrzeit sortiert; je Uhrzeit und Dauer eine Zeile.",
-                    style = EtaTheme.typography.caption,
-                    color = EtaTheme.colors.textMuted,
+                StandingWeek(
+                    tasks = tasks,
+                    booked = booked,
+                    stretches = remember(state.definitions) { weekTaskSpans(state.definitions) },
+                    selected = standingSelected,
+                    onSelect = { standingSelected = it },
+                    onOpen = { openedGroup = it },
+                    onEdit = { editingGroup = it },
                 )
-                tasks.forEach { task ->
-                    RecurringTaskBlock(task = task, onOpen = { openedGroup = it })
-                }
             }
 
             ListCard(
@@ -654,7 +651,7 @@ private fun blockDetail(entry: BlockWithItem): String = buildString {
     append(" · ")
     append(entry.block.effectiveDuration.formatShort())
     if (entry.block.isCompleted) append(" · erledigt")
-    if (entry.block.isDiscarded) append(" · ausgefallen")
+    if (entry.block.isDiscarded) append(" · abgesagt")
 }
 
 /**
@@ -780,14 +777,10 @@ private fun ListCard(
                 EtaText(
                     text = count.toString(),
                     style = EtaTheme.typography.title,
-                    color = if (count == 0) EtaTheme.colors.textMuted else EtaTheme.colors.accent,
+                    color = if (count == 0) EtaTheme.colors.textMuted else EtaTheme.colors.textPrimary,
                 )
                 Spacer(Modifier.size(EtaTheme.spacing.sm))
-                EtaText(
-                    text = if (collapsed) "▾" else "▴",
-                    style = EtaTheme.typography.label,
-                    color = EtaTheme.colors.textMuted,
-                )
+                EtaChevron(expanded = !collapsed)
             }
 
             if (!collapsed) {
@@ -856,6 +849,7 @@ private fun ItemLine(
             }
         }
         if (detail.isNotEmpty()) {
+            Spacer(Modifier.size(EtaTheme.spacing.sm))
             EtaText(text = detail, style = EtaTheme.typography.caption, color = detailColor)
         }
     }
@@ -891,7 +885,7 @@ private fun BlockLine(entry: BlockWithItem, onOpen: () -> Unit = {}) {
             text = buildString {
                 append(entry.block.start.formatClock())
                 if (entry.block.isCompleted) append(" · erledigt")
-                if (entry.block.isDiscarded) append(" · ausgefallen")
+                if (entry.block.isDiscarded) append(" · abgesagt")
             },
             style = EtaTheme.typography.caption,
             color = EtaTheme.colors.textMuted,
@@ -899,61 +893,3 @@ private fun BlockLine(entry: BlockWithItem, onOpen: () -> Unit = {}) {
     }
 }
 
-/**
- * One standing task as a line per variant. The name stays on every line, so a line
- * reads on its own. Each line opens the group it belongs to, so an edit changes that
- * variant's hour and length only.
- */
-@Composable
-private fun RecurringTaskBlock(task: RecurringTask, onOpen: (RecurringGroup) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs)) {
-        task.variants.forEach { variant: RecurringVariant ->
-            val item = variant.group.representative
-            key(item.id, variant.startTime) {
-                // Through State: `pointerInput` keeps the lambda it launched with, and
-                // an edit that keeps the keys (a new length) would open the old group.
-                val group by rememberUpdatedState(variant.group)
-                val latestOnOpen by rememberUpdatedState(onOpen)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = EtaTheme.spacing.lg)
-                        .pointerInput(item.id, variant.startTime) {
-                            detectTapGestures(
-                                onTap = { latestOnOpen(group) },
-                                onLongPress = { latestOnOpen(group) },
-                            )
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(colorOf(item), CircleShape),
-                    )
-                    Spacer(Modifier.size(EtaTheme.spacing.sm))
-                    EtaText(
-                        text = variantLabel(task.name, variant),
-                        style = EtaTheme.typography.body,
-                        color = EtaTheme.colors.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** "Vorlesung — Mo, Mi, Fr · 08:15 · 1:30 h", with the rhythm named when it is not weekly. */
-private fun variantLabel(name: String, variant: RecurringVariant): String = buildString {
-    append(name).append(" — ").append(formatWeekdays(variant.weekdays))
-    append(" · ").append(variant.startTime.formatClock())
-    variant.duration?.let { append(" · ").append(it.formatShort()) }
-    when (val rhythm = variant.group.rhythm) {
-        Rhythm.Weekly -> Unit
-        is Rhythm.Biweekly -> append(if (rhythm.parity == WeekParity.EVEN) " · gerade KW" else " · ungerade KW")
-        is Rhythm.Monthly -> append(" · ${rhythm.weekOfMonth}. im Monat")
-        is Rhythm.EveryWeeks -> append(" · alle ${rhythm.weeks} Wochen")
-    }
-}

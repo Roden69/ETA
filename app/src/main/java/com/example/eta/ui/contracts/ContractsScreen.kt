@@ -214,11 +214,11 @@ private fun SlotBox(
 
     EtaSurface(
         modifier = Modifier.fillMaxWidth(),
-        color = if (locked) EtaTheme.colors.dangerSoft else EtaTheme.colors.surface,
+        color = if (locked) EtaTheme.colors.dangerSoft else EtaTheme.colors.surfaceRaised,
         borderColor = when (status) {
             is SlotStatus.Taken -> EtaTheme.colors.accent
             is SlotStatus.Locked, is SlotStatus.Serving -> EtaTheme.colors.danger
-            SlotStatus.Free -> EtaTheme.colors.border
+            SlotStatus.Free -> EtaTheme.colors.panelEdge
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {

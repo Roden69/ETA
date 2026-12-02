@@ -5,11 +5,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
 /**
- * How far back the dashboard offers a missed evening: yesterday and the six days
- * before it. Inside this window a catch-up is one tap; older days stay behind the
- * phrase in the settings.
+ * How far back a missed evening can still be made up: yesterday only. An older
+ * one is gone, and with it the streak.
  */
-const val DAILY_CATCH_UP_DAYS = 7
+const val DAILY_CATCH_UP_DAYS = 1
 
 /**
  * The past days that had planned blocks and were never settled, oldest first.

@@ -32,12 +32,15 @@ data class EtaSpacing(
 )
 
 /**
- * The [AppDesign.ETA] design's radii, by day and by night: rounder throughout. `fixedBlock` stays
- * square — that corner is how the planner says a block is not the user's to move.
+ * The [AppDesign.ETA] design's radii. Three steps with a job each: [EtaShapes.small]
+ * for chips and fields, [EtaShapes.medium] for ordinary panels and rows,
+ * [EtaShapes.large] for the hero alone — the one block per screen that is meant
+ * to look different. `fixedBlock` stays square: that corner is how the planner
+ * says a block is not the user's to move.
  */
-val EtaRedShapes = EtaShapes(
+val EtaDesignShapes = EtaShapes(
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(26.dp),
-    draggedBlock = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(30.dp),
+    draggedBlock = RoundedCornerShape(16.dp),
 )

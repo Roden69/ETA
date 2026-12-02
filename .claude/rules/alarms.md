@@ -66,6 +66,26 @@ sound from a resource or a content URI, so they are **copied** into
 `app/src/main/res/raw/` — `sounds/` stays the source folder, `res/raw/` is what
 ships. Re-copy after changing one; nothing watches the folder.
 
+**Every sound is a choice per slot.** `domain/audio/SoundChoice.kt` names seven
+`SoundSlot`s (reminder, planning phase, task start, task end, "still active?", pause,
+work phase) and, for each, a `SoundChoice`: one of the seven `BundledTone`s (any slot
+may use any tone), `SystemDefault` (the phone's default notification tone, read from
+`RingtoneManager` when it plays) or `Custom` (an audio file the user picked). The choice
+is stored per slot in the `sound` SharedPreferences (`tone.<slot>`, via `encode` and
+`decodeSoundChoice`, which fall back to the slot's own tone for anything unknown) and is
+picked on the Audio page ("Töne"), previewed as it is chosen. `EtaSound.play(context,
+slot)` takes a slot, never a resource. A custom file is **copied** into
+`filesDir/sounds/<slot>` by `CustomSounds.import` (at most 8 MB and 30 s, only what
+`MediaMetadataRetriever` can read), because a document URI can lose its permission and an
+announcement that went quiet is only noticed when missed. A file that cannot be played, or
+a missing one, falls back to the slot's own bundled tone; a custom or system tone is cut
+off after 15 s. Choices and copies are not part of a backup. The Belohn-o-mat's two cues
+borrow the reminder and work-phase slots.
+
+**The shipped tones have no silent tail.** Each mp3 in `sounds/` and `res/raw/` is cut where
+the sound ends (first silence below -50 dB that runs to the end, plus 80 ms with a fade-out),
+re-encoded as 256 kbit/s MP3 at its own sample rate. Keep the two folders identical.
+
 **Audio policy (issues 48, 6, 27):** `domain/audio/AudioModeRule.kt`
 (`effectiveAudioMode`, pure and unit-tested) decides once for both mp3s and speech,
 from the chosen mode, the ringer switch, Do-Not-Disturb and its override. The

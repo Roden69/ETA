@@ -4,13 +4,17 @@ import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.local.ItemDao
 import com.example.eta.data.local.PlannedBlockDao
 import com.example.eta.domain.model.Item
+import com.example.eta.domain.model.Stage
 import com.example.eta.domain.model.Subtask
+import com.example.eta.domain.planning.weekStageOf
 import com.example.eta.domain.subtask.remainderDuration
 import com.example.eta.domain.reevaluation.DiscardConsequence
 import com.example.eta.domain.reevaluation.consequenceOf
 import com.example.eta.domain.reevaluation.returnedToCollection
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 /**
  * Step 1 of the Tägliche Reevaluation: settling what did and did not happen.
@@ -23,6 +27,7 @@ class DayClosingService(
     private val blockDao: PlannedBlockDao,
     private val subtaskRepository: SubtaskRepository,
     private val clock: Clock = Clock.System,
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
 
     /** Everything on [date] that was neither completed nor already dropped. */
@@ -45,7 +50,8 @@ class DayClosingService(
     }
 
     /**
-     * Creates the "Nachholen von …" ToDo for a dropped recurring occurrence.
+     * Creates the "Nachholen von …" ToDo for a dropped recurring occurrence, in the
+     * Sammelliste. Used where a block is called off by the calendar.
      *
      * Deliberately skips the Sperrliste check: this follows from a commitment the
      * user still holds, not from a fresh idea being hoarded. Idempotent — a block
@@ -59,8 +65,48 @@ class DayClosingService(
         val now = clock.now()
         val makeUp = Item.newMakeUpTodo(entry.item, now)
         itemDao.upsert(makeUp)
-        blockDao.upsert(entry.block.copy(makeUpItemId = makeUp.id, updatedAt = now))
+        linkMakeUp(entry, makeUp, now)
         return makeUp
+    }
+
+    /**
+     * The evening's "Nachholen": puts what was missed into the week list, so
+     * tomorrow's planning can take it up.
+     *
+     * The one-off ToDo is the same card going from the Sammelliste back into the week,
+     * stamped with the running cycle, so a card nobody plans is still an open goal of
+     * the next week. A standing task is never offered this. A card that is not
+     * concretized cannot be a week goal and waits in the Sammelliste instead (see
+     * `weekStageOf`). Same Sperrliste exemption and the same idempotence as [makeUp].
+     */
+    suspend fun makeUpIntoWeek(entry: BlockWithItem): Item {
+        entry.block.makeUpItemId?.let { existingId ->
+            itemDao.findById(existingId)?.let { return it }
+        }
+
+        val now = clock.now()
+        val card = itemDao.findById(entry.item.id) ?: entry.item
+        val stage = weekStageOf(card)
+        val ready = card.copy(
+            stage = stage,
+            weekStartedOn = clock.todayIn(timeZone).takeIf { stage == Stage.WEEK },
+            enteredCollectionAt = card.enteredCollectionAt ?: now.takeIf { stage == Stage.COLLECTION },
+            updatedAt = now,
+        )
+        itemDao.upsert(ready)
+        linkMakeUp(entry, ready, now)
+        return ready
+    }
+
+    /**
+     * Records which card answers the dropped [entry].
+     *
+     * The offer holds the block as it was before the drop; writing that copy back
+     * would open the dropped occurrence again, so the row is read afresh.
+     */
+    private suspend fun linkMakeUp(entry: BlockWithItem, card: Item, now: kotlin.time.Instant) {
+        val current = blockDao.findById(entry.block.id) ?: entry.block
+        blockDao.upsert(current.copy(makeUpItemId = card.id, updatedAt = now))
     }
 
     /**
@@ -94,7 +140,8 @@ class DayClosingService(
         )
         itemDao.upsert(group)
         subtaskRepository.copy(open, group.id)
-        blockDao.upsert(entry.block.copy(makeUpItemId = group.id, updatedAt = now))
+        val current = blockDao.findById(entry.block.id) ?: entry.block
+        blockDao.upsert(current.copy(makeUpItemId = group.id, updatedAt = now))
         return group
     }
 }

@@ -79,8 +79,11 @@ class RewardsViewModel(
         initialValue = RewardsUiState(),
     )
 
-    fun create(name: String, cost: Int, itemIds: Set<String>) {
+    /** What [create] decided. A blank name is said back to the user rather than dropped. */
+    fun create(name: String, cost: Int, itemIds: Set<String>): RewardCreateResult {
+        if (name.isBlank()) return RewardCreateResult.NameMissing
         viewModelScope.launch { rewardRepository.create(name, cost.toDouble(), itemIds) }
+        return RewardCreateResult.Created
     }
 
     fun reorder(ids: List<String>) {
@@ -112,6 +115,12 @@ class RewardsViewModel(
             onCreated(recurringTaskService.createGroup(attributes.toEdit(name, note)))
         }
     }
+}
+
+/** The outcome of creating a reward: written, or refused with a reason the screen shows. */
+sealed interface RewardCreateResult {
+    data object Created : RewardCreateResult
+    data object NameMissing : RewardCreateResult
 }
 
 /**

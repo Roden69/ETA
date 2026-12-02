@@ -115,7 +115,12 @@ private fun BillingSection(choice: BillingChoice, onBilledInFull: (Boolean) -> U
     )
     EtaChoice(
         options = listOf(
-            true to "Voll abrechnen — ${billing.full.formatShort()}",
+            // "Voll" is the plan's length; when the cap stops short of it, say what is billed.
+            true to if (billing.isCapped) {
+                "Bis zum Doppelten abrechnen — ${billing.full.formatShort()}"
+            } else {
+                "Voll abrechnen — ${billing.full.formatShort()}"
+            },
             false to "Nur die gebrauchte Zeit — ${billing.used.formatShort()}",
         ),
         selected = choice.full,

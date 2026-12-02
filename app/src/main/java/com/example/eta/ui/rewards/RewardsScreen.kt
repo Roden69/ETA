@@ -49,6 +49,7 @@ import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
+import com.example.eta.ui.components.EtaChevron
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.components.rememberFold
 import com.example.eta.ui.format.formatLong
@@ -78,6 +79,7 @@ fun RewardsScreen(viewModel: RewardsViewModel) {
     // dialog is a window on top of a window.
     var draft by remember { mutableStateOf<RewardDraft?>(null) }
     var stage by remember { mutableStateOf(EditorStage.REWARD) }
+    var nameError by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
     val archive = rememberFold("rewards.redeemed")
 
@@ -90,7 +92,7 @@ fun RewardsScreen(viewModel: RewardsViewModel) {
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
             Column {
-                EtaText(text = "Belohn-o-mat", style = EtaTheme.typography.title)
+                EtaText(text = "Belohn-o-mat", style = EtaTheme.typography.display)
                 EtaText(
                     text = "Hier sammelst du, was du dir verdienst. Jeden Abend fließen die " +
                         "Punkte des Tages in die oberste Belohnung ohne Bindung; gebundene " +
@@ -151,13 +153,25 @@ fun RewardsScreen(viewModel: RewardsViewModel) {
             EditorStage.REWARD -> RewardEditDialog(
                 draft = current,
                 groups = state.groups,
-                onChange = { draft = it },
-                onBind = { stage = EditorStage.BINDING },
-                onDismiss = { draft = null },
-                onSave = {
-                    viewModel.create(current.name.trim(), current.cost, current.itemIds)
-                    draft = null
+                onChange = {
+                    draft = it
+                    nameError = null
                 },
+                onBind = { stage = EditorStage.BINDING },
+                onDismiss = {
+                    draft = null
+                    nameError = null
+                },
+                onSave = {
+                    when (viewModel.create(current.name.trim(), current.cost, current.itemIds)) {
+                        RewardCreateResult.Created -> {
+                            draft = null
+                            nameError = null
+                        }
+                        RewardCreateResult.NameMissing -> nameError = "Eine Belohnung braucht einen Namen."
+                    }
+                },
+                nameError = nameError,
             )
 
             EditorStage.BINDING -> BindingDialog(
@@ -369,14 +383,14 @@ private fun RewardCard(
         dragging -> EtaTheme.colors.accent
         full -> EtaTheme.colors.success
         role == RewardRole.FILLING || role == RewardRole.COLLECTING -> EtaTheme.colors.accent
-        else -> EtaTheme.colors.border
+        else -> EtaTheme.colors.panelEdge
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surface)
+            .background(if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surfaceRaised)
             .drawBehind { drawRect(color = wash, size = size.copy(width = size.width * fraction)) }
             .border(1.dp, edge, shape)
             .padding(EtaTheme.spacing.lg),
@@ -475,11 +489,7 @@ private fun RedeemedBox(rows: List<RewardRow>, open: Boolean, onToggle: () -> Un
                     color = EtaTheme.colors.success,
                 )
                 Spacer(Modifier.size(EtaTheme.spacing.sm))
-                EtaText(
-                    text = if (open) "▴" else "▾",
-                    style = EtaTheme.typography.label,
-                    color = EtaTheme.colors.textMuted,
-                )
+                EtaChevron(expanded = open)
             }
             if (open) {
                 rows.forEach { row ->

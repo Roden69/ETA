@@ -400,7 +400,7 @@ private fun SubtaskRow(
 
     EtaSurface(
         modifier = modifier.fillMaxWidth(),
-        color = if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surface,
+        color = if (dragging) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surfaceRaised,
         contentPadding = EtaTheme.spacing.md,
     ) {
         Row(

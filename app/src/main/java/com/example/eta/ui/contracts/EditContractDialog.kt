@@ -31,7 +31,7 @@ import com.example.eta.ui.components.EtaSurface
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.components.EtaTextField
 import com.example.eta.ui.format.formatLong
-import com.example.eta.ui.format.formatPoints
+import com.example.eta.ui.format.formatPointsWithUnit
 import com.example.eta.ui.theme.EtaTheme
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -101,7 +101,7 @@ fun EditContractDialog(
                 EtaField(label = "Aufwand", hint = "Bleibt, wie er ist.") {
                     EtaText(
                         text = effortLabel(contract) + if (LocalPointsVisible.current) {
-                            " — ${formatPoints(contract.effort.pointsPerDay)} Punkte am Tag"
+                            " — ${formatPointsWithUnit(contract.effort.pointsPerDay)} am Tag"
                         } else {
                             ""
                         },
@@ -112,7 +112,7 @@ fun EditContractDialog(
 
                 EtaSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = EtaTheme.colors.surface,
+                    color = EtaTheme.colors.inset,
                     borderColor = EtaTheme.colors.warning,
                     contentPadding = EtaTheme.spacing.md,
                 ) {

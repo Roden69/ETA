@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.graphics.Color
+import com.example.eta.ui.theme.EtaMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -153,9 +156,9 @@ fun DashboardScreen(
 }
 
 /**
- * Heute · Morgen · Woche, in the shape of the bar at the bottom of the screen:
- * the label and a short accent mark, the chosen one in the accent colour. Three
- * equal parts rather than a scrolling row — three short words always fit.
+ * Heute · Morgen · Woche as a segmented control: three equal parts in one pill,
+ * the open one filled with the hero's ink. Three short words always fit, so
+ * nothing scrolls.
  */
 @Composable
 private fun DashboardTabs(
@@ -163,52 +166,45 @@ private fun DashboardTabs(
     selected: DashboardPage,
     onSelect: (DashboardPage) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(EtaTheme.colors.surface),
-        ) {
-            pages.forEach { page ->
-                val chosen = page == selected
-                val interactionSource = remember { MutableInteractionSource() }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = { onSelect(page) },
-                        )
-                        .padding(vertical = EtaTheme.spacing.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    EtaText(
-                        text = page.label,
-                        style = if (chosen) EtaTheme.typography.label else EtaTheme.typography.caption,
-                        color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
+    val haptics = EtaTheme.haptics
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.sm)
+            .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.pill)
+            .padding(EtaTheme.spacing.xs),
+    ) {
+        pages.forEach { page ->
+            val chosen = page == selected
+            val fill by animateColorAsState(
+                targetValue = if (chosen) EtaTheme.colors.hero else Color.Transparent,
+                animationSpec = EtaMotion.fade(),
+                label = "segmentFill",
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .background(fill, EtaTheme.shapes.pill)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (!chosen) haptics.tick()
+                            onSelect(page)
+                        },
                     )
-                    Spacer(Modifier.height(EtaTheme.spacing.xs))
-                    Box(
-                        modifier = Modifier
-                            .width(18.dp)
-                            .height(3.dp)
-                            .background(
-                                color = if (chosen) EtaTheme.colors.accent else EtaTheme.colors.surface,
-                                shape = EtaTheme.shapes.pill,
-                            ),
-                    )
-                }
+                    .padding(vertical = EtaTheme.spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                EtaText(
+                    text = page.label,
+                    style = EtaTheme.typography.bodyStrong,
+                    color = if (chosen) EtaTheme.colors.onHero else EtaTheme.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(EtaTheme.colors.border),
-        )
     }
 }
 
@@ -238,6 +234,84 @@ private fun TodayPage(
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
     ) {
         PageHeader(title = "Heute", subtitle = state.today.formatLong())
+
+        // Getting up and going to bed: worked out against the ticking clock, so
+        // a window opens and closes at its minute.
+        val sleepCheck by viewModel.sleepCheck.collectAsStateWithLifecycle()
+        val sleep = sleepCheck?.let { check ->
+            remember(check, now.epochSeconds / 60) {
+                sleepPrompts(
+                    setup = check.setup,
+                    overrides = check.overrides,
+                    logs = check.logs,
+                    now = now.toLocalDateTime(TimeZone.currentSystemDefault()),
+                )
+            }
+        }
+
+        // Recomputed as the clock ticks, so "gerade" stays true without a refresh.
+        val nowAndNext = remember(now, state.todayBlocks) {
+            nowAndNext(state.todayBlocks, now.toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay())
+        }
+        val minuteOfDay = now.toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay()
+
+        // Long press on either page: the pomodoro switch for that block.
+        var pomodoroFor by remember { mutableStateOf<Pair<BlockWithItem, Boolean>?>(null) }
+
+        var confirming by remember { mutableStateOf<BlockWithItem?>(null) }
+        // The steps of a task being ticked off (or looked at afterwards), as the block's
+        // id and whether the tick of the task itself is still to come.
+        var stepCheck by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+        fun openStepsOf(entry: BlockWithItem): Int =
+            state.subtasks[entry.item.id].orEmpty()
+                .count { it.id !in state.checked[entry.block.id].orEmpty() }
+        val followUp by viewModel.followUp.collectAsStateWithLifecycle()
+
+        // Timer-Tasks: the buttons under them, and the three things they can
+        // lead to. The tick is held as an id, like every dialog about a row.
+        val timerActions = TimerActions(
+            now = now,
+            onStart = viewModel::startTimer,
+            onPause = viewModel::pauseTimer,
+            onResume = viewModel::resumeTimer,
+            onEnd = viewModel::endTimer,
+        )
+        var tickingTimerId by remember { mutableStateOf<String?>(null) }
+        val timerOverflow by viewModel.timerOverflow.collectAsStateWithLifecycle()
+        val timerResult by viewModel.timerResult.collectAsStateWithLifecycle()
+
+        // The one heavy block of the page comes first: what is happening now is the
+        // question this screen answers, and prompts and warnings follow it.
+        NowBox(
+            modifier = Modifier.tutorialSpot(TutorialSpot.NOW),
+            current = nowAndNext.current,
+            next = nowAndNext.next,
+            minuteOfDay = minuteOfDay,
+            onLongPress = { entry, running -> pomodoroFor = entry to running },
+            subtasks = state.subtasks,
+            checked = state.checked,
+            checkTimes = state.checkTimes,
+            onCheckSubtask = viewModel::setSubtaskChecked,
+            onConfirm = { entry ->
+                // A group with steps asks about them first; the tick comes after.
+                if (openStepsOf(entry) > 0) stepCheck = entry.block.id to true else confirming = entry
+            },
+            timer = timerActions,
+            greeting = when {
+                sleep?.morning == true -> "Guten Morgen!"
+                sleep?.eveningOf != null -> "Gute Nacht!"
+                else -> null
+            },
+            greetingContent = sleep?.takeIf { it.morning || it.eveningOf != null }?.let { prompts ->
+                {
+                    SleepGreeting(
+                        prompts = prompts,
+                        onWake = viewModel::recordWake,
+                        onBed = viewModel::recordBed,
+                    )
+                }
+            },
+        )
         catchUp?.invoke()
         featureSuggestion?.let { FeatureSuggestionCard(it) }
 
@@ -257,19 +331,6 @@ private fun TodayPage(
 
         CriticalBox(critical = state.critical)
 
-        // Getting up and going to bed: worked out against the ticking clock, so
-        // a window opens and closes at its minute.
-        val sleepCheck by viewModel.sleepCheck.collectAsStateWithLifecycle()
-        val sleep = sleepCheck?.let { check ->
-            remember(check, now.epochSeconds / 60) {
-                sleepPrompts(
-                    setup = check.setup,
-                    overrides = check.overrides,
-                    logs = check.logs,
-                    now = now.toLocalDateTime(TimeZone.currentSystemDefault()),
-                )
-            }
-        }
         if (sleep != null) {
             SleepCatchUpBoxes(
                 prompts = sleep,
@@ -278,30 +339,6 @@ private fun TodayPage(
             )
         }
 
-        // Recomputed as the clock ticks, so "gerade" stays true without a refresh.
-        val nowAndNext = remember(now, state.todayBlocks) {
-            nowAndNext(state.todayBlocks, now.toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay())
-        }
-        val minuteOfDay = now.toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay()
-
-        // Long press on either page: the pomodoro switch for that block.
-        var pomodoroFor by remember { mutableStateOf<Pair<BlockWithItem, Boolean>?>(null) }
-
-        var confirming by remember { mutableStateOf<BlockWithItem?>(null) }
-        val followUp by viewModel.followUp.collectAsStateWithLifecycle()
-
-        // Timer-Tasks: the buttons under them, and the three things they can
-        // lead to. The tick is held as an id, like every dialog about a row.
-        val timerActions = TimerActions(
-            now = now,
-            onStart = viewModel::startTimer,
-            onPause = viewModel::pauseTimer,
-            onResume = viewModel::resumeTimer,
-            onEnd = viewModel::endTimer,
-        )
-        var tickingTimerId by remember { mutableStateOf<String?>(null) }
-        val timerOverflow by viewModel.timerOverflow.collectAsStateWithLifecycle()
-        val timerResult by viewModel.timerResult.collectAsStateWithLifecycle()
 
         tickingTimerId?.let { id ->
             val entry = state.todayBlocks.firstOrNull { it.block.id == id && it.block.isOpen }
@@ -328,57 +365,18 @@ private fun TodayPage(
         }
         timerResult?.let { TimerResultDialog(result = it, onDismiss = viewModel::dismissTimerResult) }
 
-        NowBox(
-            modifier = Modifier.tutorialSpot(TutorialSpot.NOW),
-            current = nowAndNext.current,
-            next = nowAndNext.next,
-            minuteOfDay = minuteOfDay,
-            onLongPress = { entry, running -> pomodoroFor = entry to running },
-            subtasks = state.subtasks,
-            checked = state.checked,
-            checkTimes = state.checkTimes,
-            onCheckSubtask = viewModel::setSubtaskChecked,
-            onConfirm = { confirming = it },
-            timer = timerActions,
-            greeting = when {
-                sleep?.morning == true -> "Guten Morgen!"
-                sleep?.eveningOf != null -> "Gute Nacht!"
-                else -> null
-            },
-            greetingContent = sleep?.takeIf { it.morning || it.eveningOf != null }?.let { prompts ->
-                {
-                    SleepGreeting(
-                        prompts = prompts,
-                        onWake = viewModel::recordWake,
-                        onBed = viewModel::recordBed,
-                    )
-                }
-            },
-        )
 
         // Asked by the screen rather than inside the box: what is being agreed to is
         // that the task counts as done, points and all, and a button that did that
         // on one tap would be one slip away from a wrong day.
         val pointsVisible = LocalPointsVisible.current
         confirming?.let { entry ->
-            val steps = state.subtasks[entry.item.id].orEmpty()
-            val open = steps.count { it.id !in state.checked[entry.block.id].orEmpty() }
             ConfirmDialog(
                 title = "Als erledigt abhaken?",
                 message = buildString {
                     append("»")
                     append(entry.item.name)
                     append("« gilt damit als erledigt.")
-                    if (open > 0) {
-                        append(" ")
-                        append(
-                            if (open == 1) {
-                                "Ein Schritt ist noch offen — der Abendrückblick fragt danach."
-                            } else {
-                                "$open Schritte sind noch offen — der Abendrückblick fragt danach."
-                            },
-                        )
-                    }
                     if (pointsVisible) append(" Punkte werden erst am Abend verbucht.")
                 },
                 confirm = "Erledigt",
@@ -388,6 +386,30 @@ private fun TodayPage(
                     confirming = null
                 },
             )
+        }
+
+        // Held as an id and resolved against the list as it is now, so a tick shows
+        // in the dialog the moment it is written.
+        stepCheck?.let { (blockId, completing) ->
+            val entry = state.todayBlocks.firstOrNull { it.block.id == blockId }
+            if (entry == null) {
+                stepCheck = null
+            } else {
+                val steps = state.subtasks[entry.item.id].orEmpty()
+                SubtaskCheckDialog(
+                    name = entry.item.name,
+                    steps = steps,
+                    checkedIds = state.checked[blockId].orEmpty(),
+                    completing = completing,
+                    onCheck = { stepId, checked -> viewModel.setSubtaskChecked(blockId, stepId, checked) },
+                    onCheckAll = { viewModel.checkAllSubtasks(blockId, steps.map { it.id }) },
+                    onConfirm = {
+                        viewModel.toggleCompleted(entry)
+                        stepCheck = null
+                    },
+                    onDismiss = { stepCheck = null },
+                )
+            }
         }
 
         // What to do with the time that just came free. Only put where the tick was
@@ -490,11 +512,17 @@ private fun TodayPage(
                 // A Timer-Task is not simply ticked off: with its timer started
                 // the tick is "Ende", and without it the screen asks first.
                 when {
+                    // Steps first: the day moves on and the evening finds them open.
+                    entry.block.isOpen && !entry.item.timerTask && openStepsOf(entry) > 0 ->
+                        stepCheck = entry.block.id to true
                     !entry.item.timerTask || !entry.block.isOpen -> viewModel.toggleCompleted(entry)
                     entry.block.timerWasUsed -> viewModel.endTimer(entry.block.id)
                     else -> tickingTimerId = entry.block.id
                 }
             },
+            subtasks = state.subtasks,
+            checked = state.checked,
+            onSteps = { entry -> stepCheck = entry.block.id to false },
             timer = timerActions,
             onDurationChange = { entry, duration ->
                 viewModel.setActualDuration(entry.block, duration)
@@ -566,9 +594,9 @@ private fun TodayBlockEditor(
         foldCandidates = planner.foldable.foldCandidatesExcept(entry.item.id),
         onSubtasks = { plannerViewModel.saveSubtasks(entry.block.id, it) },
         onDismiss = onDone,
-        onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex ->
+        onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate ->
             plannerViewModel.edit(
-                entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex,
+                entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate,
             )
             onDone()
         },

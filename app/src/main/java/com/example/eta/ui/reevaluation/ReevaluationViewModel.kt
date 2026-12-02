@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.repository.DayClosingService
+import com.example.eta.alarm.TaskStartCoordinator
 import com.example.eta.data.repository.ItemRepository
 import com.example.eta.data.repository.PlanRepository
 import com.example.eta.data.repository.SubtaskRepository
+import com.example.eta.data.repository.RecurringTaskService
 import com.example.eta.data.repository.ReevaluationService
 import com.example.eta.data.repository.RewardOutlook
 import com.example.eta.domain.growth.timerBufferOrZero
@@ -21,11 +23,13 @@ import com.example.eta.domain.reevaluation.ContractVerdict
 import com.example.eta.domain.reevaluation.DailySettlement
 import com.example.eta.domain.reevaluation.DiscardConsequence
 import com.example.eta.domain.subtask.stillOpen
+import com.example.eta.domain.recurrence.groupRecurring
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -139,6 +143,8 @@ class ReevaluationViewModel(
     private val itemRepository: ItemRepository,
     private val dayClosingService: DayClosingService,
     private val subtaskRepository: SubtaskRepository,
+    private val recurringTaskService: RecurringTaskService,
+    private val taskStartCoordinator: TaskStartCoordinator,
     private val clock: Clock = Clock.System,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
@@ -286,7 +292,9 @@ class ReevaluationViewModel(
     fun discard(entry: BlockWithItem) {
         viewModelScope.launch {
             val consequence = dayClosingService.discard(entry)
-            if (consequence == DiscardConsequence.OFFER_MAKE_UP) {
+            // A ToDo went back to the Sammelliste on its own; "Nachholen" takes it on from there.
+            // A standing task is asked nothing: its next occurrence comes by itself.
+            if (consequence == DiscardConsequence.RETURN_TO_COLLECTION) {
                 _state.update { it.copy(makeUpOffers = it.makeUpOffers + MakeUpOffer(entry)) }
             }
             refresh()
@@ -308,7 +316,7 @@ class ReevaluationViewModel(
 
     fun makeUp(offer: MakeUpOffer) {
         viewModelScope.launch {
-            val created = dayClosingService.makeUp(offer.entry)
+            val created = dayClosingService.makeUpIntoWeek(offer.entry)
             _state.update { state ->
                 state.copy(
                     makeUpOffers = state.makeUpOffers.map {
@@ -372,10 +380,20 @@ class ReevaluationViewModel(
         _journal.update { it + (question to answer) }
     }
 
-    /** Retiring a recurring definition the review found obsolete. */
+    /**
+     * Ends a standing task the review found obsolete, as "Beenden" on the Listen tab
+     * does: every weekday row of it is retired and its open occurrences ahead come off
+     * the calendar. Retiring only the row that ran today would have left the task on
+     * its other weekdays. [refresh] re-reads the blocks, so the row shows "Ausrangiert".
+     */
     fun retireRecurring(item: Item) {
         viewModelScope.launch {
-            itemRepository.update(item.copy(completedAt = clock.now()))
+            val ids = groupRecurring(itemRepository.observeRecurringDefinitions().first())
+                .firstOrNull { item.id in it.ids }
+                ?.ids
+                ?: setOf(item.id)
+            recurringTaskService.endGroup(ids)
+            taskStartCoordinator.reschedule()
             refresh()
         }
     }

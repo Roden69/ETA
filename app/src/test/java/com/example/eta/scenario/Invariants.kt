@@ -89,8 +89,9 @@ class Invariants internal constructor(private val scenario: Scenario) {
         val current = blocks.associate { it.block.id to it.block }
         frozen.forEach { (id, before) ->
             val now = current[id]
-            // Reopened on purpose (an untick): the block is open again and no longer closed.
-            if (now != null && now.isOpen) return@forEach
+            // Reopened on purpose (an untick): only a ticked-off block comes back open. A discarded
+            // one stays discarded, whatever else touches its row (a make-up, a stale snapshot).
+            if (now != null && now.isOpen && before.isCompleted) return@forEach
             if (now != before) {
                 violations += "block of \"${before.itemId}\" on ${before.date} changed after it was closed (invariant 5)"
             }

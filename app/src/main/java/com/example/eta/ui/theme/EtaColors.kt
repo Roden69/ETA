@@ -15,8 +15,20 @@ import androidx.compose.ui.graphics.Color
 data class EtaColors(
     val background: Color,
     val surface: Color,
+    /**
+     * The tone of a control sitting on a panel — a secondary button, a text field,
+     * an unchosen option. Separated from the panel by tone alone in the ETA design;
+     * legacy keeps its outline ([panelEdge]) and has no tone to spare.
+     */
+    val inset: Color,
     val surfaceRaised: Color,
     val border: Color,
+    /**
+     * The outline of a panel. The hairline [border] in a design that separates by
+     * outline (legacy), transparent in one that separates by tone: a raised sheet
+     * on a darker ground needs no line, and a line would be one more thing to look at.
+     */
+    val panelEdge: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textMuted: Color,
@@ -60,6 +72,21 @@ data class EtaColors(
      * being mistaken for a fourth category — warm where all three are cool.
      */
     val calendar: Color,
+    /**
+     * The one surface per screen that carries the screen's weight: the ground
+     * turned inside out — ink on a light day, paper at night. A token rather than
+     * a derived colour so the hero is the same on every screen and never drifts
+     * towards the cards around it.
+     */
+    val hero: Color,
+    val onHero: Color,
+    /** Secondary text on [hero]. */
+    val onHeroMuted: Color,
+    /**
+     * The accent as it reads on [hero]: [accent] moved until it reaches 3:1 there
+     * (WCAG non-text contrast), for a bar or a ring, never for small text.
+     */
+    val heroAccent: Color,
     val isDark: Boolean,
 )
 
@@ -67,8 +94,10 @@ data class EtaColors(
 val LegacyLightColors = EtaColors(
     background = Color(0xFFFAFAF8),
     surface = Color(0xFFFFFFFF),
+    inset = Color(0xFFFFFFFF),
     surfaceRaised = Color(0xFFFFFFFF),
     border = Color(0xFFE4E2DD),
+    panelEdge = Color(0xFFE4E2DD),
     textPrimary = Color(0xFF1A1A17),
     textSecondary = Color(0xFF5C5A54),
     textMuted = Color(0xFF8E8B83),
@@ -85,6 +114,10 @@ val LegacyLightColors = EtaColors(
     achtsam = Color(0xFF059669),
     sleep = Color(0xFFEDEDF3),
     calendar = Color(0xFFB07D1A),
+    hero = Color(0xFF1A1A17),
+    onHero = Color(0xFFFAFAF8),
+    onHeroMuted = Color(0xFFB5B2AA),
+    heroAccent = Color(0xFF818CF8),
     isDark = false,
 )
 
@@ -92,8 +125,10 @@ val LegacyLightColors = EtaColors(
 val LegacyDarkColors = EtaColors(
     background = Color(0xFF111113),
     surface = Color(0xFF1B1B1F),
+    inset = Color(0xFF1B1B1F),
     surfaceRaised = Color(0xFF232329),
-    border = Color(0xFF2E2E36),
+    border = Color(0xFF4A4A55),
+    panelEdge = Color(0xFF4A4A55),
     textPrimary = Color(0xFFF2F2F0),
     textSecondary = Color(0xFFA8A6A0),
     textMuted = Color(0xFF77756F),
@@ -108,8 +143,12 @@ val LegacyDarkColors = EtaColors(
     fokus = Color(0xFF818CF8),
     nebenbei = Color(0xFF22D3EE),
     achtsam = Color(0xFF34D399),
-    sleep = Color(0xFF191922),
+    sleep = Color(0xFF4D4547),
     calendar = Color(0xFFE3B341),
+    hero = Color(0xFFF2F2F0),
+    onHero = Color(0xFF111113),
+    onHeroMuted = Color(0xFF4A4A55),
+    heroAccent = Color(0xFF4F46E5),
     isDark = true,
 )
 
@@ -117,68 +156,87 @@ val LegacyDarkColors = EtaColors(
 val EtaBrandRed = Color(0xFFE5322D)
 
 /**
- * The palette of the [AppDesign.ETA] design by day: the app icon turned into a screen —
- * white, with its red wherever the app answers a touch.
+ * The palette of the [AppDesign.ETA] design by day.
  *
- * Two things had to move out of the red's way. **[danger] is a dark wine**, not a
- * second red: with a red accent, a red warning would look like one more button.
- * And **Fokus keeps its blue**, where the legacy palette lets it share the accent:
- * a day full of Fokus blocks in the accent colour would be a day painted red, next
- * to the red mark that says two blocks overlap.
+ * A cool mineral ground with the lights slightly down, so a white sheet reads as
+ * raised without a border or a shadow, and ink instead of black. The icon's red
+ * is no longer the identity but the default accent: everything that answers a
+ * touch wears it, and [DesignChoice.accent] replaces it.
+ *
+ * [hero] is the ink the text is set in, turned into a surface: the one block per
+ * screen that is allowed to be heavy.
+ *
+ * Two things stay out of the accent's way whatever it is. **[danger] is a dark
+ * wine**, not a second red, so a warning never looks like one more button. And
+ * **Fokus keeps its blue**: a day full of Fokus blocks painted in the accent would
+ * be indistinguishable from the mark that says two blocks overlap.
  */
-val EtaRedColors = EtaColors(
-    background = Color(0xFFF8F6F5),
-    surface = Color(0xFFFFFFFF),
+val EtaDayColors = EtaColors(
+    background = Color(0xFFE8EBEF),
+    surface = Color(0xFFF5F6F8),
+    inset = Color(0xFFDDE2E9),
     surfaceRaised = Color(0xFFFFFFFF),
-    border = Color(0xFFECE6E4),
-    textPrimary = Color(0xFF1B1717),
-    textSecondary = Color(0xFF5F5654),
-    textMuted = Color(0xFF978D8A),
-    accent = EtaBrandRed,
-    accentSoft = Color(0xFFFDEBE8),
+    border = Color(0xFFD3D8DF),
+    panelEdge = Color.Transparent,
+    textPrimary = Color(0xFF0E1318),
+    textSecondary = Color(0xFF3F4955),
+    textMuted = Color(0xFF5A6471),
+    // The brand red, a shade darker: white label text on it must reach 4.5:1 (WCAG AA).
+    accent = Color(0xFFD92D28),
+    accentSoft = Color(0xFFF9E1E0),
     onAccent = Color(0xFFFFFFFF),
     success = Color(0xFF15803D),
     warning = Color(0xFFB45309),
     danger = Color(0xFF8B1538),
-    dangerSoft = Color(0xFFF6DDE4),
-    successSoft = Color(0xFFE6F5EA),
+    dangerSoft = Color(0xFFF2DAE1),
+    successSoft = Color(0xFFDFF1E5),
     fokus = Color(0xFF3F51B5),
     nebenbei = Color(0xFF0891B2),
     achtsam = Color(0xFF059669),
-    sleep = Color(0xFFF0ECEB),
+    sleep = Color(0xFFDCE0E6),
     calendar = Color(0xFFB07D1A),
+    hero = Color(0xFF10151B),
+    onHero = Color(0xFFF4F6F8),
+    onHeroMuted = Color(0xFFA4AEBA),
+    heroAccent = Color(0xFFF0524C),
     isDark = false,
 )
 
 /**
- * The palette of the [AppDesign.ETA] design by night: [EtaRedColors] with the lights
- * out. The ground is a near-black leaning warm, so the red sits on it rather than
- * vibrating against a blue-black, and the red itself is a shade lighter — the
- * icon's own is too dark to read as text on this ground.
+ * The palette of the [AppDesign.ETA] design by night: [EtaDayColors] with the lights
+ * out. The ground is a blue-black one step darker than the sheets on it, and the
+ * hero is paper — at night the heavy block is the light one.
  *
  * [danger] cannot be the wine it is by day, which would vanish here; it is a
  * rose, still clearly not the accent.
  */
-val EtaRedDarkColors = EtaColors(
-    background = Color(0xFF141112),
-    surface = Color(0xFF1E1A1B),
-    surfaceRaised = Color(0xFF282223),
-    border = Color(0xFF372E2F),
-    textPrimary = Color(0xFFF5F0EF),
-    textSecondary = Color(0xFFB5AAA8),
-    textMuted = Color(0xFF857A78),
+val EtaNightColors = EtaColors(
+    background = Color(0xFF0B0E12),
+    surface = Color(0xFF12161C),
+    inset = Color(0xFF222A33),
+    surfaceRaised = Color(0xFF1A2028),
+    border = Color(0xFF262E38),
+    panelEdge = Color.Transparent,
+    textPrimary = Color(0xFFF2F5F8),
+    textSecondary = Color(0xFFAAB4C0),
+    textMuted = Color(0xFF8893A0),
     accent = Color(0xFFEB4640),
-    accentSoft = Color(0xFF3A1D1C),
-    onAccent = Color(0xFFFFFFFF),
+    accentSoft = Color(0xFF331B1C),
+    // White reaches only 3.8:1 on this red; the near-black ground reaches 4.9:1.
+    onAccent = Color(0xFF0E1318),
     success = Color(0xFF4ADE80),
     warning = Color(0xFFFBBF24),
     danger = Color(0xFFFB7AA5),
-    dangerSoft = Color(0xFF3A1A27),
-    successSoft = Color(0xFF17251C),
+    dangerSoft = Color(0xFF331A26),
+    successSoft = Color(0xFF15261C),
     fokus = Color(0xFF8C9EFF),
     nebenbei = Color(0xFF22D3EE),
     achtsam = Color(0xFF34D399),
-    sleep = Color(0xFF1C1819),
+    sleep = Color(0xFF232A33),
     calendar = Color(0xFFE3B341),
+    hero = Color(0xFFF3F5F8),
+    onHero = Color(0xFF0E1318),
+    onHeroMuted = Color(0xFF47515D),
+    heroAccent = Color(0xFFC8231E),
     isDark = true,
 )

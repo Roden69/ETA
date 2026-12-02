@@ -129,6 +129,7 @@ internal fun plannerViewModelFactory(
                 pointsRepository = container.pointsRepository,
                 nightService = container.nightService,
                 wakeAlarmCoordinator = container.wakeAlarmCoordinator,
+                taskStartCoordinator = container.taskStartCoordinator,
                 day = day,
                 clock = container.clock,
                 timeZone = container.timeZone,
@@ -247,7 +248,6 @@ internal fun settingsViewModelFactory(container: AppContainer): ViewModelProvide
             SettingsViewModel(
                 setupRepository = container.setupRepository,
                 backupService = container.backupService,
-                catchUpService = container.catchUpService,
                 phaseService = container.planningPhaseService,
                 wakeAlarmCoordinator = container.wakeAlarmCoordinator,
                 taskStartCoordinator = container.taskStartCoordinator,
@@ -361,6 +361,8 @@ internal fun reevaluationViewModelFactory(container: AppContainer, date: LocalDa
                 itemRepository = container.itemRepository,
                 dayClosingService = container.dayClosingService,
                 subtaskRepository = container.subtaskRepository,
+                recurringTaskService = container.recurringTaskService,
+                taskStartCoordinator = container.taskStartCoordinator,
                 clock = container.clock,
                 timeZone = container.timeZone,
             )

@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import com.example.eta.ui.theme.EtaMotion
 import com.example.eta.ui.theme.EtaTheme
 
 /**
@@ -26,12 +27,16 @@ fun EtaCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val haptics = EtaTheme.haptics
     val progress by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
+        // Colour and the sweep of the tick: no overshoot.
+        animationSpec = EtaMotion.fade(),
         label = "checkProgress",
     )
     val accent = EtaTheme.colors.accent
-    val border = EtaTheme.colors.border
+    // An unticked box is a control: 3:1 against the panel (WCAG 1.4.11), which the hairline tone is not.
+    val border = EtaTheme.colors.textMuted
     val onAccent = EtaTheme.colors.onAccent
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -42,7 +47,11 @@ fun EtaCheckbox(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = { onCheckedChange(!checked) },
+                onClick = {
+                    // Ticking off is the app's core gesture: a firm tap for done, a light one for undone.
+                    if (checked) haptics.tick() else haptics.confirm()
+                    onCheckedChange(!checked)
+                },
             ),
     ) {
         val corner = size.minDimension * 0.28f

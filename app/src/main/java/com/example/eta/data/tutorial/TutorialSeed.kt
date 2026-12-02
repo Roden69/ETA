@@ -7,6 +7,7 @@ import com.example.eta.domain.planning.DAYS_PER_WEEK
 import com.example.eta.domain.model.Item
 import com.example.eta.domain.tutorial.TUTORIAL_EXTRAS_NOTE
 import com.example.eta.domain.tutorial.TutorialId
+import com.example.eta.domain.tutorial.tutorialMailBlock
 import com.example.eta.domain.tutorial.tutorialSchedule
 import com.example.eta.domain.tutorial.tutorialSetup
 import kotlin.time.Clock
@@ -51,5 +52,7 @@ class TutorialSeed(
             from = today,
             to = today.plus(DatePeriod(days = DAYS_PER_WEEK)),
         )
+        // The mail is a ToDo, so no definition lays it down: its one block is added by hand.
+        planRepository.addBlock(tutorialMailBlock(today, now))
     }
 }

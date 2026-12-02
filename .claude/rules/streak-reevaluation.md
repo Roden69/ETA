@@ -24,29 +24,41 @@ beside `confirmedAt` for exactly this. Reading one as the other let a day be pla
 ahead at lunchtime and then never settled: the alarm went quiet and the harvest
 vanished without a word.
 
-**Catch-up has two windows.** The last seven days (yesterday and the six before it)
-are offered on the dashboard as "Tagesabschluss vom … nachholen" and settled by the
-ordinary reevaluation, one tap each: a missed evening is the most common way the
-rhythm breaks, so its repair is not hidden. They come oldest first, and each can be
-skipped with "Überspringen", which leaves it unsettled. `CatchUpService.dailyDays()`
-selects them with the pure rule `unsettledDays` (`domain/reevaluation/CatchUp.kt`).
+**Only one missed evening can be made up.** Yesterday (`DAILY_CATCH_UP_DAYS = 1`) is
+offered on the dashboard as "Tagesabschluss vom … nachholen" and settled by the
+ordinary reevaluation, one tap: a missed evening is the most common way the rhythm
+breaks, so its repair is not hidden. It can be skipped with "Überspringen", which
+leaves it unsettled. Two evenings missed in a row cannot both be repaired: the older
+one stays unsettled, is never offered again and books nothing, so the streak starts
+over (it is derived from the settled days). `CatchUpService.dailyDays()` selects the
+day with the pure rule `unsettledDays` (`domain/reevaluation/CatchUp.kt`).
 A caught-up evening (`ReevaluationUiState.catchUp`, the date before today) asks no
-contracts and pays none, exactly like the phrase route: a contract is checked on its
-evening, and a late answer must not pay it or move `lastCheckedOn` back. Its journal
-gets the note "Nachgeholt", and each missed day opens on its own first page.
+contracts and pays none: a contract is checked on its evening, and a late answer must
+not pay it or move `lastCheckedOn` back. Its journal gets the note "Nachgeholt".
 
 `ReevaluationService.settle` serializes settlement calls and checks the persisted
 `DayPlan.isSettled` marker before writing points, contract verdicts, rewards or
 growth. Reopening a completed date or closing it from two screens does not book
 it twice; the ViewModel's click guard is only the first line of protection.
 
-Older days, up to 30, stay behind the phrase `TECHNISCHE SCHWIERIGKEITEN` in the
-settings tab. `CatchUpService.catchUp` pays the day's harvest but **never contract
-points** — a contract is attested to on the day, and saying a week later that it was
-kept is a different act this service cannot witness. The journal keeps a note, so a
-made-up day is never indistinguishable from a lived one. The list of those days stays
-folded until the phrase is typed: the count and the warning have to be visible, but
-thirty un-actionable rows should not push the rest of the screen away.
+The earlier phrase route for older days (`TECHNISCHE SCHWIERIGKEITEN`, "Offene Tage" in
+the settings tab) is gone: an evening older than yesterday cannot be made up.
+
+**"Ausrangieren" ends the whole standing task** (issue #63), as "Beenden" on the Listen tab
+does: `ReevaluationViewModel.retireRecurring` retires every weekday row of the group through
+`RecurringTaskService.endGroup` and re-arms the task alarms. The row then reads
+"Ausrangiert" instead of offering the button again.
+
+**"Nachholen" puts the task into the week list.** On the evening, a dropped occurrence
+of a one-off ToDo offers "Nachholen" (`MakeUpOffer`); a dropped occurrence of a
+standing task offers nothing (`consequenceOf`: `NONE`), because its next occurrence
+comes by itself. `DayClosingService.makeUpIntoWeek` lays the ToDo — the same card
+coming back from the Sammelliste — in `Stage.WEEK`, stamped with the running cycle, so
+tomorrow's planner offers it. A card that is not concretized stays in the Sammelliste
+(`weekStageOf`). "Lassen" leaves it there. The dropped block itself stays dropped: the
+offer holds the block as it was before the drop, so `makeUpIntoWeek` and `makeUp`
+write the make-up link onto a freshly read row. `makeUp` (a "Nachholen von …" in the
+Sammelliste) is still what a calendar conflict uses.
 
 ### Reevaluation: every block answered before moving on
 

@@ -6,6 +6,8 @@ import android.content.Intent
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
@@ -92,9 +94,7 @@ class GoogleAuth(private val context: Context) : CalendarAuth {
             }
             .addOnFailureListener { error ->
                 if (continuation.isActive) {
-                    continuation.resume(
-                        AuthOutcome.Failed(authorizationFailureMessage(error.message)),
-                    )
+                    continuation.resume(failureOf(error))
                 }
             }
     }
@@ -106,22 +106,19 @@ class GoogleAuth(private val context: Context) : CalendarAuth {
         result.accessToken
             ?.let { AuthOutcome.Ok(it) }
             ?: AuthOutcome.Failed("Der Zugriff wurde nicht erteilt.")
-    }.getOrElse { error ->
-        AuthOutcome.Failed(error.message ?: "Der Zugriff wurde nicht erteilt.")
-    }
+    }.getOrElse { error -> failureOf(error) }
 }
 
+/** The message the settings card shows when the user closes the Google sign-in themselves. */
+private const val CANCELLED_MESSAGE = "Anmeldung bei Google abgebrochen."
+
 /**
- * What the settings card shows when Play Services refuses the sign-in.
- *
- * When this build's package name and signing certificate do not match a registered
- * Android OAuth client, Play Services refuses before any network call, and the
- * message it returns does not name the cause. The hint names the two usual causes
- * and keeps the original text for lookup. Setup: docs/calendar-oauth.md.
+ * The message for any other refusal. Play Services' own text is English and names no cause
+ * for an unregistered build, so it stays out of the UI. Setup: docs/calendar-oauth.md.
  */
-internal fun authorizationFailureMessage(original: String?): String {
-    val detail = original?.takeIf { it.isNotBlank() } ?: "keine Details von Google"
-    return "Anmeldung fehlgeschlagen. Mögliche Ursache: Paket-ID oder Signatur dieses " +
-        "Builds ist nicht als Android-OAuth-Client registriert, oder das Konto steht " +
-        "nicht als Testnutzer in der Google-Cloud-Konfiguration. Originalmeldung: $detail"
-}
+private const val FAILED_MESSAGE = "Anmeldung bei Google fehlgeschlagen. Bitte versuche es später noch einmal."
+
+/** A cancel is the user's own choice; anything else gets the short message. */
+internal fun failureOf(error: Throwable): AuthOutcome.Failed = AuthOutcome.Failed(
+    if (error is ApiException && error.statusCode == CommonStatusCodes.CANCELED) CANCELLED_MESSAGE else FAILED_MESSAGE,
+)

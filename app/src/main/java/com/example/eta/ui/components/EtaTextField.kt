@@ -3,15 +3,27 @@ package com.example.eta.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,13 +55,33 @@ fun EtaTextField(
     val textStyle: TextStyle = EtaTheme.typography.body
         .merge(TextStyle(color = EtaTheme.colors.textPrimary))
 
+    // A focused field is scrolled clear of the keyboard. The window shrinks while
+    // the keyboard animates in, so the scroll follows the inset rather than firing once.
+    val requester = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, imeBottom) {
+        if (focused) {
+            withFrameNanos { }
+            requester.bringIntoView()
+        }
+    }
+
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier
+            .bringIntoViewRequester(requester)
+            .onFocusChanged { focused = it.isFocused }
             .fillMaxWidth()
-            .background(EtaTheme.colors.surface, shape)
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .background(EtaTheme.colors.inset, shape)
+            // Without an outline in the ETA design, focus is the only frame the field
+            // ever gets: an accent ring, 3:1 against the panel (WCAG 1.4.11).
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) EtaTheme.colors.accent else EtaTheme.colors.panelEdge,
+                shape = shape,
+            )
             // Room for a few lines before it starts growing, so a note field does
             // not look like a one-line box that happens to accept more.
             .then(if (singleLine) Modifier else Modifier.heightIn(min = 84.dp))

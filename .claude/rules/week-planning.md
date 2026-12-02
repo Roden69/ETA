@@ -134,3 +134,8 @@ cards, so the concretizing step lists them too. No migration.
 first page (appointments before the week is filled). Its "Weiter zu deinen ToDos"
 action animates the pager to the Sammelliste and says how many ToDos are ready, or —
 while open goals hold everything — why, in one phrase.
+
+**Look (branch `feat/ui-redesign-v2`):** the footer with "Zurück"/"Weiter"/"Woche steht" is a raised
+sheet; "keine Freizeit vorgesehen" is an `EtaNotice`. The week tab's Aktuell/Generell switch is a
+pill with the chosen half in `accentSoft`, the weekday chip on screen is filled with the hero ink,
+the legend wraps into as many rows as it needs (`FlowRow`).

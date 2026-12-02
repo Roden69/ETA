@@ -60,7 +60,7 @@ fun ConflictBox(
 
     EtaSurface(
         modifier = modifier.fillMaxWidth(),
-        color = EtaTheme.colors.surface,
+        color = EtaTheme.colors.surfaceRaised,
         borderColor = EtaTheme.colors.warning,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {

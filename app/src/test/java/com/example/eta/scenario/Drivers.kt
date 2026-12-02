@@ -1,7 +1,6 @@
 package com.example.eta.scenario
 
 import com.example.eta.data.local.BlockWithItem
-import com.example.eta.data.repository.CatchUpResult
 import com.example.eta.data.repository.WeekScope
 import com.example.eta.domain.chain.followUpsAfter
 import com.example.eta.domain.model.Category
@@ -323,13 +322,6 @@ suspend fun <T> Scenario.eveningChain(body: suspend EveningChain.() -> T): T {
     val vm = viewModel<ReevaluationViewModel>(reevaluationViewModelFactory(container), key = "evening-${clock.today}")
     return subscribed(vm.uiState) { EveningChain(this@eveningChain, vm).body() }
 }
-
-/**
- * Catches an older evening up, typing [phrase] as the screen asks. Returns the
- * service's answer; a wrong phrase is refused.
- */
-suspend fun Scenario.catchUp(date: LocalDate, phrase: String): CatchUpResult =
-    container.catchUpService.catchUp(date, phrase)
 
 /** The Sammelliste, the week list, … : the cards on [stage] right now. */
 suspend fun Scenario.items(stage: Stage): List<Item> = container.itemRepository.observeStage(stage).first()

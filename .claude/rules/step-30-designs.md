@@ -16,11 +16,13 @@ entries; `colorsOf(design, dark)` and `shapesOf` turn one into an `EtaColors` an
 — a screen that needs to is missing a token. Another design is an enum entry and two
 branches.
 
-- **`ETA`**, the default, is built from the app icon: `EtaRedColors` by day — white,
-  `EtaBrandRed` (`#E5322D`, sampled from the glyph) as the accent — and
-  `EtaRedDarkColors` by night, a warm near-black with the red a shade lighter
-  (`#EB4640`), because the icon's own is too dark to read as text there. Rounder
-  corners in both (`EtaRedShapes`).
+- **`ETA`**, the default, no longer follows the icon but keeps its red as the default
+  accent: `EtaDayColors` is a cool mineral ground with white sheets and ink text,
+  `EtaNightColors` a blue-black with lighter sheets. The accent is `#D92D28` by day,
+  `#EB4640` by night, and replaceable in the settings. Each palette carries a
+  `hero` pair (ink by day, paper at night) for the one heavy block per screen; see
+  *Look: design direction* in `ui-foundation.md`. `EtaDesignShapes` has three radii
+  with jobs (10/16/30 dp). Panels separate by tone (`panelEdge` is transparent).
 - **`LEGACY`** is the app as it looked while it was called ERIK, untouched:
   `LegacyLightColors` / `LegacyDarkColors` (the old `Light…`/`Dark…` palettes under
   a new name) and the default `EtaShapes()`. The same thing in indigo.

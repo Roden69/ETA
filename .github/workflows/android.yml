@@ -208,15 +208,25 @@ jobs:
     env:
       RELEASE_TAG: ${{ github.ref_name }}
     steps:
+      - name: Check out the history for the release notes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Download signed release APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: eta-signed-release-${{ github.ref_name }}
           path: release-artifact
+      - name: Write release notes from the commit messages
+        run: >-
+          python3 scripts/release_notes.py notes
+          --to "$RELEASE_TAG" --version "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+          | tee release-notes.md
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           gh release create "$RELEASE_TAG" "release-artifact/Eta-${RELEASE_TAG}.apk"
-          --verify-tag --generate-notes --title "$RELEASE_TAG"
+          --verify-tag --notes-file release-notes.md --title "$RELEASE_TAG"
           --repo "$GITHUB_REPOSITORY"

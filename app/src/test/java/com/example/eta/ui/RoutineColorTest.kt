@@ -5,8 +5,8 @@ import com.example.eta.domain.model.Item
 import com.example.eta.domain.model.ItemRole
 import com.example.eta.domain.model.Priority
 import com.example.eta.domain.model.RecurrenceRule
-import com.example.eta.ui.theme.EtaRedColors
-import com.example.eta.ui.theme.EtaRedDarkColors
+import com.example.eta.ui.theme.EtaDayColors
+import com.example.eta.ui.theme.EtaNightColors
 import com.example.eta.ui.theme.LegacyDarkColors
 import com.example.eta.ui.theme.LegacyLightColors
 import com.example.eta.ui.theme.assignRoutineColors
@@ -87,7 +87,7 @@ class RoutineColorTest {
     @Test
     fun `the routine palette is distinct and keeps clear of the category colours`() {
         assertEquals(ROUTINE_COLORS.size, ROUTINE_COLORS.toSet().size)
-        val reserved = listOf(LegacyLightColors, LegacyDarkColors, EtaRedColors, EtaRedDarkColors)
+        val reserved = listOf(LegacyLightColors, LegacyDarkColors, EtaDayColors, EtaNightColors)
             .flatMap { listOf(it.fokus, it.nebenbei, it.achtsam, it.calendar, it.danger) }
             .map { it.toArgbInt() }
         assertTrue(ROUTINE_COLORS.none { it in reserved })

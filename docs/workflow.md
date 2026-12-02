@@ -84,3 +84,42 @@ Die Ausgabe unter `build/documentation/` ist generiert. Diese Anleitung behaupte
 Verantwortlich sind die Eta-Maintainer (`eta-maintainers`). Beitragsleistende gleichen jede Aussage mit den kanonischen Quellen ab, halten Quell- und Projektionsänderungen zusammen und hinterlassen keine geheimen oder privaten Inhalte. Niemals Zugangsdaten, Tokens, private Nutzerdaten, lokale Maschinenpfade oder vertrauliche Betriebsdetails in Dokumentation, Beispielen, Screenshots oder generierten Artefakten veröffentlichen. Bei unklarer Freigabe weglassen und einen unbedenklichen Platzhalter verwenden.
 
 Als Retrieval-Übung in einer frischen Sitzung ohne vorausgesetzten Gesprächskontext: Bitte einen Menschen oder Agenten, (1) eine konkrete Produktanforderung samt kanonischer Quelle zu finden, (2) deren implementiertes Verhalten anhand des Codes getrennt davon zu belegen und (3) eine `step-*`-Notiz als historisch oder aktuell einzuordnen. Wiederhole die Übung für mindestens ein Thema aus der Zuordnung. Scheitert sie, verbessere Index, Zuordnung oder Quellverweise; kopiere nicht vorsorglich ganze Quelltexte in zusätzliche Regeldateien.
+
+## Commit-Nachrichten und Release Notes
+
+Die Release Notes eines Versions-Tags entstehen aus den Commit-Nachrichten: `scripts/release_notes.py notes` liest die Commits seit dem vorigen `v*`-Tag und schreibt sie als Markdown; der Veröffentlichungsjob in [`android.yml`](../.github/workflows/android.yml) übergibt das Ergebnis an `gh release create`. Deshalb ist der Betreff eines Commits eine Zeile, die später jemand liest.
+
+**Betreff:** `type(scope): Beschreibung` nach den [Conventional Commits](https://www.conventionalcommits.org/), die Beschreibung auf Englisch im Imperativ mit großem Anfangsbuchstaben, ohne Punkt am Ende, der ganze Betreff höchstens 72 Zeichen. Der Bereich in Klammern ist optional.
+
+| Typ | Erscheint in den Release Notes unter |
+|---|---|
+| `feat` | Neu |
+| `fix` | Behoben |
+| `perf` | Schneller |
+| `revert` | Zurückgenommen |
+| `refactor`, `build`, `ci`, `test`, `docs`, `chore` | nur mit `--all` (Unter der Haube, Build, CI, Tests, Dokumentation, Wartung) |
+
+`!` hinter dem Typ (`feat!: …`) oder eine Zeile `BREAKING CHANGE: <Satz>` im Text steht an erster Stelle unter „Vor dem Update“. Das gehört hierhin, was Nutzer vor dem Update wissen müssen, etwa eine Datenbankmigration ohne Rückweg.
+
+**Text:** erklärt das Warum; Stichpunkte für weitere Änderungen sind in Ordnung.
+
+**Eigener Release-Note-Satz:** Ein letzter Absatz mit `Release-Note: <Satz auf Deutsch>` ersetzt den Betreff in den Release Notes; mehrere Zeilen ergeben mehrere Stichpunkte. `Release-Note: skip` lässt den Commit weg. Nur der letzte Absatz des Textes zählt, damit ein Satz im Fließtext nicht versehentlich als Eintrag gilt.
+
+```text
+feat(planner): Show a now-line on today's day
+
+- Drawn across the timeline in the day planner and the week tab.
+
+Release-Note: Im Tagesplan zeigt eine Linie jetzt die aktuelle Uhrzeit.
+```
+
+Merge-Commits, `fixup!`/`squash!` und `Release vX.Y.Z` bleiben außen vor. Commits ohne Typ-Präfix, etwa aus der Zeit vor dieser Regel, erscheinen unter „Weitere Änderungen“, damit nichts verloren geht; auf Pull Requests meldet die Prüfung sie.
+
+Lokal ausprobieren:
+
+```sh
+python3 scripts/release_notes.py notes --from v1.2.2 --to HEAD --version v1.2.3
+python3 scripts/release_notes.py check --base origin/main
+```
+
+Die Prüfung (`check`) läuft im Workflow [`documentation.yml`](../.github/workflows/documentation.yml) auf jedem Pull Request über die Commits des Pull Requests. Die redaktionelle Fassung für Menschen bleibt [`CHANGELOG.md`](../CHANGELOG.md); die erzeugten Notes ersetzen sie nicht, sie kommen aus dem Verlauf und sind so gut wie die Betreffzeilen.

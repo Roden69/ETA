@@ -35,8 +35,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import com.example.eta.data.local.BlockWithItem
+import com.example.eta.domain.recurrence.overlapLanes
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -59,7 +64,12 @@ import com.example.eta.domain.planning.notesInOrder
 import com.example.eta.domain.growth.quantityLabel
 import com.example.eta.domain.planning.snapToGrid
 import com.example.eta.domain.planning.startMinute
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.components.EtaIcon
+import com.example.eta.ui.components.EtaIconImage
 import com.example.eta.ui.components.QuantityText
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatShort
@@ -67,6 +77,13 @@ import com.example.eta.ui.theme.EtaTheme
 import com.example.eta.ui.theme.colorOf
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.minutes
+
+/**
+ * The length of the stretch a block really shows: a block that runs on past midnight is cut
+ * at the end of the day, and its label must say the length it is drawn with, not the one it
+ * was asked for.
+ */
+private fun PlannedBlock.shownDuration() = (endMinute() - startMinute()).minutes
 
 /** One hour of the day. Tall enough that a 15-minute block is still a target. */
 val HOUR_HEIGHT: Dp = 64.dp
@@ -132,13 +149,19 @@ fun DayTimeline(
      * from that minute what else is under there — see [coveringMinute].
      */
     onBlockLongPress: (entry: BlockWithItem, minute: Int) -> Unit = { _, _ -> },
+    /**
+     * A plain tap on a block. Null keeps the tap as it was — the bubble with the full
+     * name, time and note — which is what the week timetable and a confirmed day show;
+     * the planner hands in the edit dialog, so a tap edits and only a drag moves.
+     */
+    onBlockTap: ((entry: BlockWithItem) -> Unit)? = null,
     onBlockMoved: (blockId: String, minute: Int) -> Unit = { _, _ -> },
     /**
      * Which blocks a finger may drag. The planner's own answer by default; the
      * week timetable has one of its own, where what moves is a standing task
      * that has been unlocked and nothing else.
      */
-    movable: (BlockWithItem) -> Boolean = { it.block.isMovable },
+    movable: (BlockWithItem) -> Boolean = { it.block.isDraggable },
     /**
      * A long press on a stretch nothing stands on, with its minute. Null where
      * the day cannot take anything new.
@@ -163,8 +186,23 @@ fun DayTimeline(
     onBlockResized: ((blockId: String, startMinute: Int, durationMinutes: Int) -> Unit)? = null,
     /** Whether the night says when it begins and ends — the week timetable's request. */
     sleepLabels: Boolean = false,
+    /** Blocks that share time stand side by side instead of on top of each other. */
+    splitOverlaps: Boolean = false,
+    /** The minute of the day it is now, for today's day; null draws no line. */
+    nowMinute: Int? = null,
 ) {
     val minutePx = with(LocalDensity.current) { HOUR_HEIGHT.toPx() / 60f }
+    // The lanes the week scheme already uses for stretches that share time; a
+    // called-off block holds nothing and stays out of them.
+    val columns = remember(blocks, splitOverlaps) {
+        if (!splitOverlaps) {
+            emptyMap()
+        } else {
+            val live = blocks.filter { !it.block.isDiscarded }
+            val lanes = overlapLanes(live.map { it.block.startMinute() until it.block.endMinute() })
+            live.indices.associate { live[it].block.id to lanes[it] }
+        }
+    }
 
     // A pinch under way: which block (null is the draft) and the span it has
     // reached. Drawn from here until the fingers lift, then handed up once.
@@ -227,6 +265,8 @@ fun DayTimeline(
                         val bottom = pressed.maxBy { it.position.y }
                         if (!resolved) {
                             resolved = true
+                            // A resize is not a read: the label it was opened for goes.
+                            selectedId = null
                             target = pinchTarget(
                                 draft = currentDraft,
                                 blocks = if (currentResized != null) {
@@ -259,8 +299,9 @@ fun DayTimeline(
             // One finger held on a stretch nothing stands on. A block consumes
             // the press that lands on it, so this only ever hears the others.
             .pointerInput(onEmptyLongPress != null || onSleepLongPress != null, minutePx) {
-                if (onEmptyLongPress == null && onSleepLongPress == null) return@pointerInput
                 detectTapGestures(
+                    // A tap on bare ground is the way to let the label of the tapped block go.
+                    onTap = { selectedId = null },
                     onLongPress = { offset ->
                         val minute = (offset.y / minutePx).toInt().coerceIn(0, MINUTES_PER_DAY - 1)
                         val onNight = currentSleepLongPress
@@ -296,6 +337,8 @@ fun DayTimeline(
         blocks.forEach { entry ->
             TimelineBlock(
                 entry = entry,
+                column = columns[entry.block.id]?.lane ?: 0,
+                columnCount = columns[entry.block.id]?.laneCount ?: 1,
                 minutePx = minutePx,
                 editable = editable,
                 canMove = movable(entry),
@@ -304,12 +347,23 @@ fun DayTimeline(
                 checkedIds = checked[entry.block.id].orEmpty(),
                 selected = entry.block.id == selectedId,
                 onTap = {
-                    selectedId = if (selectedId == entry.block.id) null else entry.block.id
+                    val tapped = onBlockTap
+                    if (tapped != null) {
+                        selectedId = null
+                        tapped(entry)
+                    } else {
+                        selectedId = if (selectedId == entry.block.id) null else entry.block.id
+                    }
                 },
-                onLongPress = { minute -> onBlockLongPress(entry, minute) },
+                onLongPress = { minute ->
+                    selectedId = null
+                    onBlockLongPress(entry, minute)
+                },
                 autoScrollPx = autoScrollPx,
                 onDragPointer = onDragPointer,
                 onDragPreview = { minute ->
+                    // Moving is not reading either: the label goes as the block starts to travel.
+                    if (minute != null) selectedId = null
                     movingId = if (minute == null) null else entry.block.id
                     movingMinute = minute
                 },
@@ -322,6 +376,8 @@ fun DayTimeline(
         // Over the blocks, translucent: a clash is only a clash where it is seen on
         // top of the block it overlaps.
         occupied.forEach { span -> OccupiedStretch(span = span, minutePx = minutePx) }
+
+        nowMinute?.let { NowLine(minute = it, minutePx = minutePx) }
 
         // Over the blocks: it is what is being worked on, and it may be pushed
         // across something that already stands there on its way to a free hour.
@@ -482,7 +538,7 @@ private fun NameBubble(
                         append(" – ")
                         append(minuteToLocalTime(block.endMinute()).formatClock())
                         append(" · ")
-                        append(block.effectiveDuration.formatShort())
+                        append(block.shownDuration().formatShort())
                         if (block.isDiscarded) append(" · abgesagt")
                         else if (block.isCompleted) append(" · erledigt")
                     },
@@ -593,13 +649,17 @@ private fun FreedStretch(entry: BlockWithItem, minutePx: Float) {
             .padding(horizontal = EtaTheme.spacing.sm),
         contentAlignment = Alignment.CenterStart,
     ) {
-        EtaText(
-            text = "✓ ${entry.item.name} · frei",
-            style = EtaTheme.typography.caption,
-            color = EtaTheme.colors.success,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            EtaIconImage(icon = EtaIcon.CHECK, color = EtaTheme.colors.success, size = 12.dp)
+            Spacer(Modifier.width(EtaTheme.spacing.xs))
+            EtaText(
+                text = "${entry.item.name} · frei",
+                style = EtaTheme.typography.caption,
+                color = EtaTheme.colors.success,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -687,6 +747,9 @@ private fun TimelineBlock(
     onDragPointer: (Float?) -> Unit,
     onDragPreview: (Int?) -> Unit,
     onMoved: (Int) -> Unit,
+    /** Which of [columnCount] columns it stands in; 0 of 1 is the full width. */
+    column: Int = 0,
+    columnCount: Int = 1,
 ) {
     // Every one of these outlives the composition it arrived in: `pointerInput`
     // does not restart its block when they change, so a gesture would otherwise
@@ -782,18 +845,23 @@ private fun TimelineBlock(
 
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = GUTTER_WIDTH, end = EtaTheme.spacing.sm)
+            .inColumn(column, columnCount)
             .offset { IntOffset(0, (shownStart * minutePx + dragOffset).roundToInt()) }
             .onGloballyPositioned { blockTop.floatValue = it.positionInRoot().y }
             .height(height)
             .background(
-                color = accent.copy(alpha = if (imported) 0.10f else 0.16f),
+                color = lerp(
+                    EtaTheme.colors.surfaceRaised,
+                    accent,
+                    if (imported) 0.12f else 0.2f,
+                ),
                 shape = shape,
             )
+            // Opaque, so two blocks that overlap do not show through each other; the
+            // ground-coloured ring is what tells them apart. Only the tapped one is outlined.
             .border(
-                width = if (selected) 3.dp else if (imported) 1.dp else 2.dp,
-                color = if (imported && !selected) accent.copy(alpha = 0.6f) else accent,
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) accent else EtaTheme.colors.background,
                 shape = shape,
             )
             .drawBehind {
@@ -910,7 +978,7 @@ private fun TimelineBlock(
                             if (resized != null) {
                                 (shownEnd - shownStart).minutes.formatShort()
                             } else {
-                                block.effectiveDuration.formatShort()
+                                block.shownDuration().formatShort()
                             },
                         )
                         stepCount?.let { append(" · $it") }
@@ -1111,3 +1179,53 @@ private fun DropIndicator(minute: Int, minutePx: Float) {
 /** Vertical placement by time of day, in the timeline's own coordinates. */
 private fun Modifier.offsetMinutes(minute: Int, minutePx: Float): Modifier =
     offset { IntOffset(0, (minute * minutePx).roundToInt()) }
+
+/**
+ * Lays the block out in its column of [count]: the width between the clock gutter
+ * and the right edge is shared equally, with a small gap between neighbours.
+ */
+private fun Modifier.inColumn(index: Int, count: Int): Modifier = layout { measurable, constraints ->
+    val start = GUTTER_WIDTH.roundToPx()
+    // The spacing token's `sm`; tokens are composable and a layout block is not.
+    val end = 8.dp.roundToPx()
+    val gap = 4.dp.roundToPx()
+    val usable = (constraints.maxWidth - start - end).coerceAtLeast(0)
+    val column = usable / count
+    val width = (column - if (count > 1) gap else 0).coerceAtLeast(0)
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = width, maxWidth = width),
+    )
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.placeRelative(start + index * column, 0)
+    }
+}
+
+/**
+ * The current time on today's day: a line across it with a dot in the clock
+ * column. Nothing here can be touched, so a block under it is still reachable.
+ */
+@Composable
+private fun NowLine(minute: Int, minutePx: Float) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .offsetMinutes(minute, minutePx)
+            .height(0.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(start = GUTTER_WIDTH - 4.dp)
+                .fillMaxWidth()
+                .height(2.dp)
+                .offset(y = (-1).dp)
+                .background(EtaTheme.colors.accent),
+        )
+        Box(
+            modifier = Modifier
+                .padding(start = GUTTER_WIDTH - 9.dp)
+                .offset(y = (-5).dp)
+                .size(10.dp)
+                .background(EtaTheme.colors.accent, CircleShape),
+        )
+    }
+}

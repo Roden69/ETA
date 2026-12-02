@@ -1,8 +1,13 @@
 package com.example.eta.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.rotate
+import com.example.eta.ui.theme.EtaMotion
+import com.example.eta.ui.theme.EtaTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -12,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -49,15 +55,56 @@ enum class EtaIcon {
 
     /** Einstellungen: three sliders. */
     SLIDERS,
+
+    /** A streak: a flame. */
+    FLAME,
+
+    /** The balance is on top: a crown. */
+    CROWN,
+
+    /** Done: a tick. */
+    CHECK,
+
+    /** A fold: a chevron pointing down. */
+    CHEVRON,
+
+    /** The rest of the destinations: three dots. */
+    MORE,
+
+    /** Something to read before going on: a triangle with a bar. */
+    ALERT,
+
+    /** More to read about this: a circled "i". */
+    INFO,
 }
 
+/** [size] is the edge of the square the glyph is drawn in; the stroke scales with it. */
 @Composable
 fun EtaIconImage(
     icon: EtaIcon,
     color: Color,
     modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
 ) {
-    Canvas(modifier = modifier.size(22.dp)) { drawIcon(icon, color) }
+    Canvas(modifier = modifier.size(size)) { drawIcon(icon, color) }
+}
+
+/**
+ * The fold indicator: a chevron that points down when closed and turns up as it
+ * opens. Springs without overshoot, since a rotation that swings past is a wobble.
+ */
+@Composable
+fun EtaChevron(
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = EtaTheme.colors.textMuted,
+) {
+    val angle by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = EtaMotion.fade(),
+        label = "chevron",
+    )
+    EtaIconImage(icon = EtaIcon.CHEVRON, color = color, modifier = modifier.rotate(angle), size = 16.dp)
 }
 
 private fun DrawScope.drawIcon(icon: EtaIcon, color: Color) {
@@ -162,6 +209,48 @@ private fun DrawScope.drawIcon(icon: EtaIcon, color: Color) {
         EtaIcon.SLIDERS -> listOf(6f to 9f, 12f to 15f, 18f to 8f).forEach { (y, knob) ->
             line(3.5f, y, 20.5f, y)
             dot(knob, y, 2.3f)
+        }
+
+        EtaIcon.FLAME -> {
+            val flame = Path().apply {
+                moveTo(12f * unit, 3.5f * unit)
+                cubicTo(12f * unit, 3.5f * unit, 6f * unit, 9f * unit, 6f * unit, 14.5f * unit)
+                cubicTo(6f * unit, 18f * unit, 8.7f * unit, 20.5f * unit, 12f * unit, 20.5f * unit)
+                cubicTo(15.3f * unit, 20.5f * unit, 18f * unit, 18f * unit, 18f * unit, 14.5f * unit)
+                cubicTo(18f * unit, 11.5f * unit, 16.5f * unit, 9.5f * unit, 15.5f * unit, 8.3f * unit)
+                cubicTo(15f * unit, 10.5f * unit, 14f * unit, 11f * unit, 13.2f * unit, 10.8f * unit)
+                cubicTo(13.8f * unit, 8.5f * unit, 13f * unit, 5.5f * unit, 12f * unit, 3.5f * unit)
+                close()
+            }
+            drawPath(flame, color, style = stroke)
+            dot(12f, 16.2f, 1.6f)
+        }
+
+        EtaIcon.CROWN -> {
+            outline(4f, 18f, 3.5f, 8f, 8.5f, 12.5f, 12f, 6f, 15.5f, 12.5f, 20.5f, 8f, 20f, 18f, closed = true)
+            line(5f, 21f, 19f, 21f)
+        }
+
+        EtaIcon.CHECK -> outline(5f, 12.5f, 10f, 17.5f, 19f, 7f)
+
+        EtaIcon.CHEVRON -> outline(6f, 9f, 12f, 15f, 18f, 9f)
+
+        EtaIcon.INFO -> {
+            ring(12f, 12f, 9f)
+            line(12f, 11f, 12f, 16.5f)
+            dot(12f, 7.9f, 1.15f)
+        }
+
+        EtaIcon.ALERT -> {
+            outline(12f, 4f, 21f, 19.5f, 3f, 19.5f, closed = true)
+            line(12f, 10f, 12f, 14f)
+            dot(12f, 16.6f, 1.1f)
+        }
+
+        EtaIcon.MORE -> {
+            dot(6f, 12f, 1.7f)
+            dot(12f, 12f, 1.7f)
+            dot(18f, 12f, 1.7f)
         }
     }
 }

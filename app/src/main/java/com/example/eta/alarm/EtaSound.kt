@@ -10,14 +10,24 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.RawRes
+import com.example.eta.R
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import com.example.eta.domain.audio.AudioMode
+import com.example.eta.domain.audio.BundledTone
 import com.example.eta.domain.audio.RingerMode
+import com.example.eta.domain.audio.SoundChoice
+import com.example.eta.domain.audio.SoundSlot
+import com.example.eta.domain.audio.decodeSoundChoice
+import com.example.eta.domain.audio.encode
 import com.example.eta.domain.audio.effectiveAudioMode
 
 /**
@@ -111,6 +121,10 @@ object EtaSound {
 
     private const val KEY_IGNORE_DND = "ignoreDoNotDisturb"
     private const val KEY_MODE = "audioMode"
+    private const val KEY_SOUND_PREFIX = "tone."
+
+    /** The longest a sound that is not one of Eta's own may sound. */
+    private const val MAX_CHOSEN_MILLIS = 15_000L
 
     fun mode(context: Context): AudioMode {
         val stored = prefs(context).getString(KEY_MODE, null)
@@ -134,32 +148,82 @@ object EtaSound {
         alarmVibrator(context)?.vibrateAsAlarm(longArrayOf(0, 250, 150, 250), repeat = -1)
     }
 
-    /** Announces [sound] once using the effective sound, vibration or silent mode. Never throws. */
-    fun play(context: Context, @RawRes sound: Int) {
+    /** What [slot] plays now: the user's choice, or the slot's own tone until there is one. */
+    fun choice(context: Context, slot: SoundSlot): SoundChoice =
+        decodeSoundChoice(prefs(context).getString(KEY_SOUND_PREFIX + slot.key, null), slot)
+
+    fun setChoice(context: Context, slot: SoundSlot, choice: SoundChoice) {
+        prefs(context).edit { putString(KEY_SOUND_PREFIX + slot.key, choice.encode()) }
+    }
+
+    /** Announces [slot] once using the effective sound, vibration or silent mode. Never throws. */
+    fun play(context: Context, slot: SoundSlot) {
         val app = context.applicationContext
         when (effectiveMode(app)) {
             AudioMode.SILENT -> return
             AudioMode.VIBRATE -> return vibrate(app)
             AudioMode.SOUND -> Unit
         }
+        start(app, slot, choice(app, slot))
+    }
+
+    /**
+     * Plays [choice] for [slot] so it can be picked by ear. Ignores the audio mode and
+     * Do-Not-Disturb: the user pressed the button, and a preview that stayed quiet
+     * would be no preview.
+     */
+    fun preview(context: Context, slot: SoundSlot, choice: SoundChoice) {
+        start(context.applicationContext, slot, choice)
+    }
+
+    private fun start(app: Context, slot: SoundSlot, choice: SoundChoice) {
         val audio: AudioManager? = app.getSystemService()
 
         runCatching {
-            val player = MediaPlayer.create(
-                app,
-                sound,
-                attributes,
-                audio?.generateAudioSessionId() ?: AudioManager.AUDIO_SESSION_ID_GENERATE,
-            ) ?: return
+            val session = audio?.generateAudioSessionId() ?: AudioManager.AUDIO_SESSION_ID_GENERATE
+            val player = createPlayer(app, slot, choice, session) ?: return
             val focus = audio?.let { requestFocus(it) }
 
-            player.setOnCompletionListener { done ->
-                synchronized(playing) { playing.remove(done) }
+            fun finish(done: MediaPlayer) {
+                val wasPlaying = synchronized(playing) { playing.remove(done) }
+                if (!wasPlaying) return
                 runCatching { done.release() }
                 if (audio != null && focus != null) abandonFocus(audio, focus)
             }
+            player.setOnCompletionListener(::finish)
             synchronized(playing) { playing += player }
             player.start()
+            // A file the user chose can be long; an announcement is not a song.
+            if (choice !is SoundChoice.Bundled) {
+                Handler(Looper.getMainLooper()).postDelayed({ finish(player) }, MAX_CHOSEN_MILLIS)
+            }
+        }
+    }
+
+    /** A player for [choice]; a file that cannot be played falls back to the slot's own tone. */
+    private fun createPlayer(app: Context, slot: SoundSlot, choice: SoundChoice, session: Int): MediaPlayer? {
+        fun bundled(tone: BundledTone) = MediaPlayer.create(app, tone.rawRes(), attributes, session)
+        return when (choice) {
+            is SoundChoice.Bundled -> bundled(choice.tone)
+            SoundChoice.SystemDefault ->
+                fromUri(app, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), session)
+            is SoundChoice.Custom ->
+                CustomSounds.file(app, slot).takeIf { it.exists() }?.let { fromUri(app, Uri.fromFile(it), session) }
+        } ?: bundled(slot.defaultTone)
+    }
+
+    private fun fromUri(app: Context, uri: Uri?, session: Int): MediaPlayer? {
+        if (uri == null) return null
+        val player = MediaPlayer()
+        return try {
+            player.setAudioAttributes(attributes)
+            player.audioSessionId = session
+            player.setDataSource(app, uri)
+            player.prepare()
+            player
+        } catch (_: Exception) {
+            runCatching { player.release() }
+            null
         }
     }
 
@@ -234,4 +298,16 @@ internal fun ensureSilentChannel(
             setSound(null, null)
         },
     )
+}
+
+/** The resource a bundled tone is shipped as; the file names are what [BundledTone.id] says. */
+@RawRes
+internal fun BundledTone.rawRes(): Int = when (this) {
+    BundledTone.HINT -> R.raw.notification
+    BundledTone.PLANNING -> R.raw.planning_start
+    BundledTone.START -> R.raw.task_start
+    BundledTone.END -> R.raw.task_end
+    BundledTone.ASK -> R.raw.still_active
+    BundledTone.PAUSE -> R.raw.pom_pause_start
+    BundledTone.WORK -> R.raw.pom_work_start
 }

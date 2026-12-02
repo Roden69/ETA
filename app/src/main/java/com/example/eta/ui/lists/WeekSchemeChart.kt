@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +31,8 @@ import com.example.eta.domain.recurrence.freeSpans
 import com.example.eta.domain.recurrence.overlapLanes
 import com.example.eta.domain.setup.WEEK
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.format.formatVeryShort
+import androidx.compose.ui.text.style.TextAlign
 import com.example.eta.ui.theme.EtaTheme
 import kotlinx.datetime.DayOfWeek
 
@@ -87,6 +91,23 @@ fun WeekSchemeChart(
     val freeByDay = WEEK.associateWith { freeSpans(booked[it].orEmpty()) }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        // Which column is which day: the one thing the picture was missing.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = EtaTheme.spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            WEEK.forEach { day ->
+                EtaText(
+                    text = day.formatVeryShort(),
+                    style = EtaTheme.typography.caption,
+                    color = EtaTheme.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,9 +158,7 @@ fun WeekSchemeChart(
         }
         WeekLegend(
             entries = buildList {
-                tasks?.values?.flatten()?.map { it.label to it.color }?.distinct()?.forEach { (label, color) ->
-                    add(LegendEntry(color, label))
-                }
+                // The tasks are named by the list under the chart, in the same colours.
                 add(LegendEntry(freeColor, "Frei", outlined = true))
                 if (booked.values.any { it.isNotEmpty() }) add(LegendEntry(bookedColor, "Belegt"))
                 if (draft.values.any { it.isNotEmpty() }) add(LegendEntry(draftColor, "Diese Aufgabe"))
@@ -153,25 +172,19 @@ fun WeekSchemeChart(
  * A legend for colours that stand for something in a picture: a swatch and what it
  * means, two to a line. Its entries are the caller's, so it names what is drawn.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WeekLegend(entries: List<LegendEntry>, modifier: Modifier = Modifier) {
     if (entries.isEmpty()) return
-    Column(
+    // As many to a line as fit: four short names are one line, not two.
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = EtaTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs),
     ) {
-        entries.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md),
-            ) {
-                pair.forEach { entry -> LegendItem(entry, Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        entries.forEach { entry -> LegendItem(entry, Modifier) }
     }
 }
 
@@ -197,7 +210,6 @@ private fun LegendItem(entry: LegendEntry, modifier: Modifier) {
             color = EtaTheme.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
         )
     }
 }

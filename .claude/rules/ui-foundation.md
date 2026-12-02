@@ -82,19 +82,62 @@ state, `tab` and `flow`, do the whole job, and both are `rememberSaveable` by en
 name so a rotation does not throw the screen away. Reach for a library when deep
 links or a real back stack arrive, not before.
 
-**The bar scrolls sideways and every label is drawn whole.** Six labels (seven now) sharing one
-phone width cut "Erinnerungen" and "Einstellungen" off, and a tab whose name is cut
-off is a tab the user has to guess at; each tab is now as wide as its own word
-inside a `horizontalScroll`, which is also the only shape that survives a seventh
-destination. The selected tab is measured and scrolled into view. **Since step 44 the
-user may have icons, names, or both** (`TabStyle`, *Step 44*). The default is **both**
-(`TabStyle.DEFAULT`): the icon makes the bar findable, the name keeps each destination
-readable. An install that never picked a style moves to it on update; one that did
-keeps its pick (`DesignStore`, flag `tabStyleChosen`). Icons are one per tab
+**The bar has five slots, equal in width, and nothing scrolls.** Six labels (now nine)
+in one phone width cut "Erinnerungen" and "Einstellungen" off, and a scrolling row hid
+the rest; so up to five tabs share the bar, and with more it keeps four (`pinned` in
+`EtaApp`: Dashboard, Listen, Belohn-o-mat, Erinnerungen, in that order) plus **Mehr**,
+a sheet with the others. When the open tab is behind "Mehr", that slot wears its icon
+and name. The open tab sits in a pill of `accentSoft`. **Since step 44 the user may have
+icons, names, or both** (`TabStyle`, *Step 44*). The default is **both**
+(`TabStyle.DEFAULT`). An install that never picked a style moves to it on update; one
+that did keeps its pick (`DesignStore`, flag `tabStyleChosen`). Icons are one per tab
 (`EtaIcon`); a tab without one keeps its name. Tab screens pass `bottomInset = false`
 to `EtaScreen`: the bar already sits over the navigation bar, and insetting twice
-leaves a gap.
+leaves a gap. Tests tap a tab with `ComposeTestRule.tap`, which scrolls only when
+there is something to scroll.
 
+### Look: design direction
+
+The `ETA` design separates by **tone, not outline**: panels are `surfaceRaised` on a
+darker `background`, and `panelEdge` is transparent (`LEGACY` keeps its hairline).
+A box that carries a state passes its own colour as `borderColor`. Every rule below
+was a tell of generated UI before it was a rule.
+
+- **One hero per screen** (`EtaHero`, `colors.hero`): the block that answers "what
+  now". Ink on a light day, paper at night, `shapes.large`. Content is composed in
+  `EtaHeroTheme`, so `EtaText`, `EtaCheckbox` and `EtaButton` turn inside out with no
+  variant. Everything else is quieter: no panel for a figure that can stand on the
+  ground (`PointsBox`).
+- **Type:** Bricolage Grotesque for figures, display, title and heading; Figtree for
+  reading (`res/font`, static Latin subsets, OFL texts in `third_party/fonts/`).
+  `figure` (52 sp) is the one number a screen is about. Counters, points and clocks
+  use `tnum`. No system font.
+- **Controls are tonal too:** a secondary button, a text field and an unchosen
+  option are `colors.inset` on the panel, outlined with `panelEdge` only where a
+  design has one. A focused text field gets a 2 dp accent ring, the only frame it
+  has in `ETA`. Chips on the ground are `surfaceRaised`.
+- **Folds** use `EtaChevron(expanded)` (rotates, no overshoot), never `▾`/`▴`. Page
+  titles are `typography.display`. A coloured stripe down a card's side is a tell:
+  use a dot or a heading colour.
+- **Shape carries meaning only.** Radii have jobs: `small` chips and fields,
+  `medium` panels, `large` the hero. Do not add a radius for decoration.
+- **No emoji and no text glyphs as icons** (`✓`, `·` as a bullet). Icons are
+  `EtaIcon` (Canvas, one stroke width); add a missing glyph there. `EtaIconImage`
+  takes a `size`.
+- **Motion answers a user action** and comes from `EtaMotion` (springs). Position
+  and size may overshoot, colour and opacity never do (`fade`).
+- **Haptics** through `EtaTheme.haptics` only: `tick` for small repeated gestures
+  (every `EtaButton`), `confirm` for ticking a task off, `reject` for a refused
+  action, `celebrate` (a real vibration pattern) for the rare moment. One switch
+  in the settings, "Haptik", silences all four.
+- **Forbidden:** all-caps eyebrow labels, `A · B · C` meta strings, decorative
+  gradients, one accented word in a headline, a label above a number that explains
+  itself, `→` on links.
+- **Contrast:** text 4.5:1 (`ThemeContrastTest`), icons, chart marks and focus
+  rings 3:1. `heroAccent` is the accent fitted to the hero (`fittedOn`), for bars
+  and rings, never for small text.
+- Check a changed screen on an emulator (`android screen capture`) before calling
+  it done; compilation proves nothing about looks.
 
 ### Visible German copy
 

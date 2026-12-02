@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -72,7 +71,7 @@ fun SetupScreen(
 
     BackHandler(enabled = planningWeek && !saving) { planningWeek = false }
 
-    EtaScreen(modifier = modifier.imePadding()) {
+    EtaScreen(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxSize().padding(EtaTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md),
@@ -152,7 +151,7 @@ fun SetupScreen(
                 RoutineSelectionStep(
                     draft = draft,
                     routineName = routineName,
-                    onNameChange = { routineName = it },
+                    onNameChange = { routineName = it.take(ROUTINE_NAME_MAX) },
                     onAdd = {
                         viewModel.addRoutine(routineName)
                         routineName = ""
@@ -283,6 +282,12 @@ private val WEEK_REVIEW_NOTES = listOf(
         "schließe die Einrichtung ab — ändern kannst du es immer.",
 )
 
+/** The longest name a routine can take; a longer one would wrap its chip over many lines. */
+private const val ROUTINE_NAME_MAX = 40
+
+/** Whether [name] is already in the draft: `addRoutine` then hands the draft back unchanged. */
+private fun RoutineSetup.drops(name: String): Boolean = name.isNotBlank() && addRoutine(name) == this
+
 @Composable
 private fun RoutineSelectionStep(
     draft: RoutineSetup,
@@ -354,21 +359,7 @@ private fun RoutineSelectionStep(
             explanation = "Beliebig viele, zum Beispiel Yoga oder Lernen. Sie werden wie andere " +
                 "wiederkehrende Aufgaben eingeplant.",
         )
-        EtaField(label = "Eigene Routine", hint = "Zum Beispiel Yoga machen oder Lernen.") {
-            EtaTextField(
-                value = routineName,
-                onValueChange = onNameChange,
-                placeholder = "Name der Routine",
-                onImeAction = { if (routineName.isNotBlank()) onAdd() },
-                modifier = Modifier.semantics { contentDescription = "Eigene Routine" },
-            )
-        }
-        EtaButton(
-            text = "Routine hinzufügen",
-            style = EtaButtonStyle.Secondary,
-            enabled = routineName.isNotBlank(),
-            onClick = onAdd,
-        )
+        // Routines already chosen show above the field, so a new one is seen while typing.
         draft.placeableRoutines.filter { routine ->
             SUGGESTED_SETUP_ROUTINES.none { it.id == routine.id }
         }.forEach { routine ->
@@ -386,6 +377,25 @@ private fun RoutineSelectionStep(
                 }
             }
         }
+        val duplicate = draft.drops(routineName)
+        EtaField(
+            label = "Eigene Routine",
+            hint = if (duplicate) "Diese Routine gibt es schon." else "Zum Beispiel Yoga machen oder Lernen.",
+        ) {
+            EtaTextField(
+                value = routineName,
+                onValueChange = onNameChange,
+                placeholder = "Name der Routine",
+                onImeAction = { if (routineName.isNotBlank() && !duplicate) onAdd() },
+                modifier = Modifier.semantics { contentDescription = "Eigene Routine" },
+            )
+        }
+        EtaButton(
+            text = "Routine hinzufügen",
+            style = EtaButtonStyle.Secondary,
+            enabled = routineName.isNotBlank() && !duplicate,
+            onClick = onAdd,
+        )
         EtaText(
             text = "Deine Zeitplätze wiederholen sich jede Woche. " +
                 "Routinen und Planungszeiten kannst du später unter Listen und Einstellungen ändern.",

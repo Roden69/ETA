@@ -27,6 +27,7 @@ import com.example.eta.domain.tutorial.tutorialFacts
 import com.example.eta.domain.tutorial.TUTORIAL_BREAKFAST_ID
 import com.example.eta.domain.tutorial.TUTORIAL_CAT_ID
 import com.example.eta.domain.tutorial.tutorialItems
+import com.example.eta.domain.tutorial.tutorialMailBlock
 import com.example.eta.domain.tutorial.tutorialSchedule
 import com.example.eta.domain.model.ItemRole
 import com.example.eta.domain.reevaluation.settleDay
@@ -70,7 +71,7 @@ class TutorialTest {
     private fun exampleDay(): List<BlockWithItem> {
         val items = tutorialSchedule(today.dayOfWeek, now)
         val byId = items.associateBy { it.id }
-        return expandRecurring(items, today, today, emptySet(), now)
+        return (expandRecurring(items, today, today, emptySet(), now) + tutorialMailBlock(today, now))
             .map { BlockWithItem(it, byId.getValue(it.itemId)) }
     }
 
@@ -136,7 +137,8 @@ class TutorialTest {
         assertTrue(day.any { it.item.role == ItemRole.BED_PREP })
         assertTrue(day.size > 5)
         assertTrue(day.all { it.item.isConcretized })
-        assertTrue(day.all { it.block.origin == BlockOrigin.RECURRING })
+        // The mail is the one hand-placed block; everything around it is the standing schedule.
+        assertTrue(day.filter { it.item.id != TUTORIAL_MAIL_ID }.all { it.block.origin == BlockOrigin.RECURRING })
     }
 
     @Test
@@ -147,7 +149,7 @@ class TutorialTest {
             // A whole week from the day it is run on: every weekday's own mix.
             val start = (0..6).map { today.plus(DatePeriod(days = it)) }.first { it.dayOfWeek == runOn }
             (0..6).map { start.plus(DatePeriod(days = it)) }.forEach { date ->
-                val spans = expandRecurring(items, date, date, emptySet(), now)
+                val spans = (expandRecurring(items, date, date, emptySet(), now) + listOfNotNull(tutorialMailBlock(date, now).takeIf { date == start }))
                     .map { block ->
                         val from = block.start.minuteOfDay()
                         Triple(byId.getValue(block.itemId).name, from, from + block.plannedDuration.inWholeMinutes.toInt())
@@ -170,7 +172,7 @@ class TutorialTest {
     }
 
     @Test
-    fun `the daily tasks stand on tomorrow as well and the weekly mail does not`() {
+    fun `the daily tasks stand on tomorrow as well and the one-off mail does not`() {
         val items = tutorialSchedule(today.dayOfWeek, now)
         val tomorrow = today.plus(DatePeriod(days = 1))
 
@@ -328,7 +330,7 @@ class TutorialTest {
 
     @Test
     fun `only a card placed by hand counts as planned into tomorrow`() {
-        val standing = exampleDay()
+        val standing = exampleDay().filter { it.item.id != TUTORIAL_MAIL_ID }
         val todo = Item.newTodo("Katzenstreu kaufen", Category.NEBENBEI, Priority.WANT, null, 1.hours, now)
         val dragged = BlockWithItem(
             PlannedBlock(

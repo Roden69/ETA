@@ -40,9 +40,9 @@ Punkte sind ein fachlicher Ledger-/Ertragsfluss, nicht bloß ein UI-Zähler. Ber
 
 Die Navigation und Bildschirmverzweigungen sind in [`EtaApp.kt`](../app/src/main/java/com/example/eta/ui/root/EtaApp.kt) zentral zusammengesetzt. Die Tabs und Phasen sind Compose-Zustand und gespeicherte Anwendungsdaten, kein eigenständiger Navigation-Graph. Der tägliche Ablauf führt durch Reevaluation, Konkretisierung, gegebenenfalls Kalenderabgleich und Tagesplanung; die Wochenansicht verwaltet Wochenplanung. Die Produktorientierung steht in [Planungsphase](../Eta_doc/Planungsphase.md), die aktuelle Ausgestaltung in [Tagesplaner-Notiz](../.claude/rules/day-planner.md) und [Kalender-Notiz](../.claude/rules/google-calendar.md).
 
-Verpasste Tagesabschlüsse der letzten sieben Tage werden im Dashboard angeboten:
-älteste zuerst, mit getrenntem Bildschirmzustand je Datum; anschließend folgt die
-heute noch offene Tagesplanung. Historische Vertragsbewertungen werden dabei
+Ein verpasster Tagesabschluss von gestern wird im Dashboard angeboten, ältere
+nicht mehr; wer zwei Abende in Folge auslässt, beginnt die Serie neu. Anschließend
+folgt die heute noch offene Tagesplanung. Historische Vertragsbewertungen werden dabei
 nicht nachgebucht. Die [Reevaluationsnotiz](../.claude/rules/streak-reevaluation.md)
 beschreibt diesen Ablauf und den Schutz vor mehrfacher Verbuchung.
 

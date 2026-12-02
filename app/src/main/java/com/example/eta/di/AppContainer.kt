@@ -147,6 +147,7 @@ class AppContainer(
         database.plannedBlockDao(),
         subtaskRepository,
         clock = clock,
+        timeZone = timeZone,
     )
 
     val vacationRepository: VacationRepository = VacationRepository(
@@ -251,7 +252,6 @@ class AppContainer(
     val catchUpService: CatchUpService = CatchUpService(
         dayPlanDao = database.dayPlanDao(),
         blockDao = database.plannedBlockDao(),
-        reevaluationService = reevaluationService,
         clock = clock,
         timeZone = timeZone,
     )

@@ -35,11 +35,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.eta.R
 import com.example.eta.alarm.EtaSound
 import com.example.eta.data.local.BlockWithItem
 import com.example.eta.data.repository.RewardOutlook
 import com.example.eta.domain.model.REWARD_EPSILON
+import com.example.eta.domain.audio.SoundSlot
+import com.example.eta.domain.model.Stage
 import com.example.eta.domain.model.Reward
 import com.example.eta.ui.components.LocalPointsVisible
 import com.example.eta.ui.components.ReportToTutorial
@@ -67,10 +68,13 @@ import com.example.eta.ui.components.EtaProgressBar
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
 import com.example.eta.ui.components.EtaText
+import com.example.eta.ui.components.EtaIcon
+import com.example.eta.ui.components.EtaIconImage
 import com.example.eta.ui.components.EtaTextField
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatLong
 import com.example.eta.ui.format.formatPoints
+import com.example.eta.ui.format.formatPointsWithUnit
 import com.example.eta.ui.format.formatShort
 import com.example.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.launch
@@ -167,7 +171,7 @@ fun ReevaluationScreen(
                     top = EtaTheme.spacing.lg,
                 ),
             ) {
-                EtaText(text = "Tagesabschluss", style = EtaTheme.typography.title)
+                EtaText(text = "Tagesabschluss", style = EtaTheme.typography.display)
                 EtaText(
                     text = state.date.formatLong(),
                     style = EtaTheme.typography.caption,
@@ -393,7 +397,11 @@ private fun TasksStep(state: ReevaluationUiState, viewModel: ReevaluationViewMod
                 )
                 if (offer.createdItem != null) {
                     EtaText(
-                        text = "»${offer.createdItem.name}« liegt in der Sammelliste.",
+                        text = if (offer.createdItem.stage == Stage.WEEK) {
+                            "»${offer.createdItem.name}« liegt in der Wochenliste und kann morgen geplant werden."
+                        } else {
+                            "»${offer.createdItem.name}« liegt in der Sammelliste."
+                        },
                         style = EtaTheme.typography.caption,
                         color = EtaTheme.colors.success,
                     )
@@ -536,6 +544,7 @@ private fun BlockRow(
             EtaButton(
                 text = "Fällt aus",
                 style = EtaButtonStyle.Secondary,
+                compact = true,
                 enabled = mayDiscard,
                 onClick = onDiscard,
             )
@@ -693,7 +702,7 @@ private fun ContractQuestion(
         EtaChoice(
             options = listOf(
                 true to if (pointsVisible) {
-                    "Gehalten — ${formatPoints(contract.dailyPayout)} Punkte"
+                    "Gehalten — ${formatPointsWithUnit(contract.dailyPayout)}"
                 } else {
                     "Gehalten"
                 },
@@ -747,12 +756,20 @@ private fun RewardStep(settlement: DailySettlement?) {
             if (settlement.legacyGross != 0.0) {
                 LedgerLine("Legacy-Verträge", settlement.legacyCredited)
                 if (settlement.crowned) {
-                    EtaText(
-                        text = "👑 ${formatPoints(settlement.legacyGross)} erarbeitet, " +
-                            "höchstens 2 werden gutgeschrieben.",
-                        style = EtaTheme.typography.caption,
-                        color = EtaTheme.colors.warning,
-                    )
+                    Row(verticalAlignment = Alignment.Top) {
+                        EtaIconImage(
+                            icon = EtaIcon.CROWN,
+                            color = EtaTheme.colors.warning,
+                            modifier = Modifier.padding(top = 1.dp, end = EtaTheme.spacing.sm),
+                            size = 16.dp,
+                        )
+                        EtaText(
+                            text = "${formatPoints(settlement.legacyGross)} erarbeitet, " +
+                                "höchstens 2 werden gutgeschrieben.",
+                            style = EtaTheme.typography.caption,
+                            color = EtaTheme.colors.warning,
+                        )
+                    }
                 }
             }
             if (settlement.freeTimeForgone != 0.0) {
@@ -876,8 +893,8 @@ private fun RewardFillStep(outlook: RewardOutlook?, active: Boolean) {
  * One reward filling: its name, the bar, and the count running with it.
  *
  * The bar starts where the reward stands and runs to where tonight puts it, each
- * time the page comes to the front. `reward_fill` plays as it starts and
- * `reward_full` when it arrives at the end — placeholders, see [RewardSounds].
+ * time the page comes to the front. the fill tone plays as it starts and
+ * the full tone when it arrives at the end, see [RewardSounds].
  */
 @Composable
 private fun RewardBar(
@@ -948,12 +965,23 @@ private fun RewardBar(
             )
         }
         if (arrived) {
-            EtaText(
-                text = "🎉 Glückwunsch — »${reward.name}« ist erarbeitet! Nach dem " +
-                    "Abschließen kannst du sie im Belohn-o-mat einlösen.",
-                style = EtaTheme.typography.bodyStrong,
-                color = EtaTheme.colors.success,
-            )
+            val haptics = EtaTheme.haptics
+            // Once, as the bar reaches the top: the reward is the day's one real fanfare.
+            LaunchedEffect(reward.name) { haptics.celebrate() }
+            Row(verticalAlignment = Alignment.Top) {
+                EtaIconImage(
+                    icon = EtaIcon.CHECK,
+                    color = EtaTheme.colors.success,
+                    modifier = Modifier.padding(top = 2.dp, end = EtaTheme.spacing.sm),
+                    size = 20.dp,
+                )
+                EtaText(
+                    text = "Glückwunsch — »${reward.name}« ist erarbeitet! Nach dem " +
+                        "Abschließen kannst du sie im Belohn-o-mat einlösen.",
+                    style = EtaTheme.typography.bodyStrong,
+                    color = EtaTheme.colors.success,
+                )
+            }
         }
     }
 }
@@ -964,18 +992,15 @@ private const val REWARD_FILL_PAUSE_MILLIS = 500
 private val REWARD_BAR_HEIGHT = 14.dp
 
 /**
- * The Belohn-o-mat's two sounds.
- *
- * **Placeholders**, as asked: files the app already ships, standing in until
- * the real ones exist. Swapping one in is a matter of copying it into `res/raw`
- * and naming it here.
+ * The Belohn-o-mat's two sounds, borrowed from the slots the user already tuned: the
+ * reminder tone while the bar runs and the work-phase tone when a reward is full.
  */
 private object RewardSounds {
     /** While the bar runs. */
-    val FILL = R.raw.notification
+    val FILL = SoundSlot.REMINDER
 
     /** When a reward is earned in full. */
-    val FULL = R.raw.pom_work_start
+    val FULL = SoundSlot.POMODORO_WORK
 }
 
 @Composable
@@ -1084,11 +1109,21 @@ private fun RecurringStep(state: ReevaluationUiState, viewModel: ReevaluationVie
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    EtaButton(
-                        text = "Ausrangieren",
-                        style = EtaButtonStyle.Secondary,
-                        onClick = { viewModel.retireRecurring(item) },
-                    )
+                    if (item.completedAt != null) {
+                        // The tap has to be seen to have worked: the row stays, and
+                        // says what happened instead of offering the button again.
+                        EtaText(
+                            text = "Ausrangiert",
+                            style = EtaTheme.typography.body,
+                            color = EtaTheme.colors.success,
+                        )
+                    } else {
+                        EtaButton(
+                            text = "Ausrangieren",
+                            style = EtaButtonStyle.Secondary,
+                            onClick = { viewModel.retireRecurring(item) },
+                        )
+                    }
                 }
             }
         }

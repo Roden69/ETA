@@ -1,6 +1,15 @@
 package com.example.eta.ui.planner
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.example.eta.ui.components.EtaNotice
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +68,7 @@ import com.example.eta.domain.tutorial.TutorialGate
 import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaScreen
 import com.example.eta.ui.components.EtaSurface
+import com.example.eta.ui.components.EtaChevron
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.format.formatClock
 import com.example.eta.ui.format.formatLong
@@ -202,6 +212,17 @@ fun DayPlannerScreen(
     // that is only reported once the day has been laid out.
     val viewportKnown = viewportHeight > 0f
     val clock = LocalEtaClock.current
+    var nowMinute by remember {
+        mutableIntStateOf(
+            clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay(),
+        )
+    }
+    LaunchedEffect(clock) {
+        while (true) {
+            delay(30_000)
+            nowMinute = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).time.minuteOfDay()
+        }
+    }
     LaunchedEffect(minutePx, state.isToday, focusMinute, viewportKnown) {
         if (minutePx <= 1f) return@LaunchedEffect
         if (focusMinute != null) {
@@ -248,9 +269,7 @@ fun DayPlannerScreen(
                         overview = state.priorityOverview,
                         lockedBelow = state.lockedPriorities,
                         passedAbove = state.passedPriorities,
-                        canSkip = state.canSkipPriority,
                         skipped = state.prioritySkipped,
-                        onSkipTier = { state.revolverPriority?.let(viewModel::skipPriority) },
                         onReset = viewModel::resetPriority,
                     )
                 }
@@ -264,8 +283,13 @@ fun DayPlannerScreen(
                     EtaButton(
                         text = "Wochenliste füllen",
                         style = EtaButtonStyle.Secondary,
+                        compact = true,
                         onClick = onTopUpWeek,
-                        modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
+                        modifier = Modifier.padding(
+                            start = EtaTheme.spacing.lg,
+                            end = EtaTheme.spacing.lg,
+                            top = EtaTheme.spacing.md,
+                        ),
                     )
                 }
 
@@ -300,20 +324,21 @@ fun DayPlannerScreen(
                             if (dropped != null && minute != null) viewModel.place(dropped.item, minute)
                         },
                     )
-                    if (centre != null) {
-                        EtaButton(
-                            text = "ToDo überspringen",
-                            style = EtaButtonStyle.Secondary,
-                            onClick = { viewModel.skipItem(centre.id) },
-                            modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg),
-                        )
-                    }
                 }
 
                 if (!state.isConfirmed) {
                     RevolverFold(
                         folded = revolverFolded,
                         onToggle = { revolverFolded = !revolverFolded },
+                        onSkip = centre?.takeIf { revolverOut }?.let { c -> { viewModel.skipItem(c.id) } },
+                        // Flexibilität: waving a whole tier past is only there when the
+                        // setting is on and a lower tier is still waiting.
+                        onSkipTier = state.revolverPriority
+                            ?.takeIf {
+                                revolverOut && state.priorityOverview.isNotEmpty() &&
+                                    state.canSkipPriority && state.lockedPriorities > 0
+                            }
+                            ?.let { priority -> { viewModel.skipPriority(priority) } },
                     )
                 }
 
@@ -341,6 +366,8 @@ fun DayPlannerScreen(
                             checked = state.checked,
                             sleep = state.sleep,
                             editable = !state.isConfirmed,
+                            splitOverlaps = true,
+                            nowMinute = nowMinute.takeIf { state.isToday },
                             dropIndicatorMinute = drag?.let { minuteUnder(it.position) },
                             autoScrollPx = { autoScrolled.floatValue },
                             onGeometry = { top, perMinute ->
@@ -368,12 +395,15 @@ fun DayPlannerScreen(
                                 // where a new ToDo is not.
                                 { minute -> draft = TimelineDraft.at(minute) }
                             },
+                            onBlockTap = if (state.isConfirmed) null else { entry -> editing = entry },
                             onBlockLongPress = { entry, minute ->
-                                // What else is drawn over that minute. Two blocks
-                                // sharing an hour are stacked, and only the one on
-                                // top is asked — so the one underneath was
-                                // unreachable until this.
-                                val under = state.blocks.coveringMinute(minute)
+                                // Blocks that share time stand side by side now, so a
+                                // press names the one it landed on; only a called-off
+                                // block still lies under another and needs asking.
+                                val under = state.blocks.coveringMinute(minute).filter {
+                                    it.block.isDiscarded != entry.block.isDiscarded ||
+                                        it.block.id == entry.block.id
+                                }
                                 if (under.size > 1) {
                                     choosingIds = under.map { it.block.id }
                                 } else {
@@ -409,23 +439,14 @@ fun DayPlannerScreen(
                 // Said before confirming, while the revolver is still out and the
                 // day can still be given some.
                 if (!state.isConfirmed && !state.hasFreeTime) {
-                    EtaSurface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = EtaTheme.spacing.lg),
-                        borderColor = EtaTheme.colors.warning,
-                        contentPadding = EtaTheme.spacing.md,
-                    ) {
-                        EtaText(
-                            text = if (state.isToday) {
-                                "Für heute ist keine Freizeit eingeplant."
-                            } else {
-                                "Für morgen ist keine Freizeit eingeplant."
-                            },
-                            style = EtaTheme.typography.caption,
-                            color = EtaTheme.colors.warning,
-                        )
-                    }
+                    WarningBar(
+                        text = if (state.isToday) {
+                            "Für heute ist keine Freizeit eingeplant."
+                        } else {
+                            "Für morgen ist keine Freizeit eingeplant."
+                        },
+                        onDismiss = null,
+                    )
                 }
 
                 if (!state.isConfirmed) {
@@ -501,9 +522,9 @@ fun DayPlannerScreen(
             foldCandidates = state.foldable.foldCandidatesExcept(entry.item.id),
             onSubtasks = { viewModel.saveSubtasks(entry.block.id, it) },
             onDismiss = { editing = null },
-            onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex ->
+            onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate ->
                 viewModel.edit(
-                    entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex,
+                    entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate,
                 )
                 editing = null
             },
@@ -701,28 +722,74 @@ fun DayPlannerScreen(
  * Always there while the day is being planned, in both states, which is what
  * keeps the day where it is: it is the edge the hours lie against, and only what
  * is above it comes and goes.
+ *
+ * The two ways to wave something past the revolver — one card, one whole tier —
+ * share a row and a look: the same compact button, the same width, side by side.
  */
 @Composable
-private fun RevolverFold(folded: Boolean, onToggle: () -> Unit) {
+private fun RevolverFold(
+    folded: Boolean,
+    onToggle: () -> Unit,
+    onSkip: (() -> Unit)? = null,
+    onSkipTier: (() -> Unit)? = null,
+) {
     val interactionSource = remember { MutableInteractionSource() }
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
-            .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs),
     ) {
-        EtaText(
-            text = if (folded) "ToDos ausklappen" else "Einklappen",
-            style = EtaTheme.typography.caption,
-            color = EtaTheme.colors.textMuted,
-            modifier = Modifier.weight(1f),
-        )
-        EtaText(
-            text = if (folded) "▾" else "▴",
-            style = EtaTheme.typography.label,
-            color = EtaTheme.colors.textMuted,
-        )
+        if (onSkip != null || onSkipTier != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
+            ) {
+                // An empty half rather than a stretched button: the one left stays
+                // where it was and the same width as when both are there.
+                if (onSkip != null) {
+                    EtaButton(
+                        text = "ToDo überspringen",
+                        style = EtaButtonStyle.Secondary,
+                        compact = true,
+                        onClick = onSkip,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                if (onSkipTier != null) {
+                    EtaButton(
+                        text = "Stufe überspringen",
+                        style = EtaButtonStyle.Secondary,
+                        compact = true,
+                        onClick = onSkipTier,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
+                    .padding(vertical = EtaTheme.spacing.sm, horizontal = EtaTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EtaText(
+                    text = if (folded) "ToDos ausklappen" else "Einklappen",
+                    style = EtaTheme.typography.caption,
+                    color = EtaTheme.colors.textMuted,
+                )
+                Spacer(Modifier.width(EtaTheme.spacing.xs))
+                EtaChevron(expanded = !folded)
+            }
+        }
     }
 }
 
@@ -791,28 +858,24 @@ private fun Int.formatEndClock(): String =
     if (this >= MINUTES_PER_DAY) "24:00" else minuteToLocalTime(this).formatClock()
 
 @Composable
-private fun WarningBar(text: String, onDismiss: () -> Unit) {
-    EtaSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs),
-        borderColor = EtaTheme.colors.warning,
-        contentPadding = EtaTheme.spacing.md,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
-        ) {
-            EtaText(
-                text = text,
-                style = EtaTheme.typography.caption,
-                color = EtaTheme.colors.warning,
-                modifier = Modifier.weight(1f),
-            )
-            EtaButton(text = "Ignorieren", style = EtaButtonStyle.Secondary, onClick = onDismiss)
-        }
-    }
+private fun WarningBar(text: String, onDismiss: (() -> Unit)?) {
+    EtaNotice(
+        text = text,
+        modifier = Modifier.padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs),
+        action = onDismiss?.let { dismiss ->
+            {
+                EtaButton(
+                    text = "Ignorieren",
+                    style = EtaButtonStyle.Secondary,
+                    compact = true,
+                    onClick = dismiss,
+                )
+            }
+        },
+    )
 }
+
+private val FOOTER_SHAPE = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
 /** What the footer is while a new entry's box is being pushed and pinched into shape. */
 @Composable
@@ -820,6 +883,7 @@ private fun DraftFooter(onCancel: () -> Unit, onConfirm: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(EtaTheme.colors.surfaceRaised, FOOTER_SHAPE)
             .padding(EtaTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
     ) {
@@ -840,22 +904,19 @@ private fun DraftFooter(onCancel: () -> Unit, onConfirm: () -> Unit) {
 /**
  * Every priority in order, with how many of its cards are still open and where
  * it stands, so the user sees all four categories rather than only the one on
- * offer. Waving a whole tier past is a setting ([canSkip], under Flexibilität);
- * skipping a single card is always there, under the revolver.
+ * offer. The ways to skip sit under the revolver ([RevolverFold]); "Von vorn"
+ * belongs here, because it takes back what the bar shows as skipped.
  */
 @Composable
 private fun PriorityBar(
     overview: List<TierOverview>,
     lockedBelow: Int,
     passedAbove: Int,
-    canSkip: Boolean,
     skipped: Boolean,
-    onSkipTier: () -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val offered = overview.any { it.state == TierState.CURRENT }
-    val showSkipTier = canSkip && lockedBelow > 0
 
     Column(
         modifier = modifier
@@ -863,7 +924,13 @@ private fun PriorityBar(
             .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs),
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.medium)
+                .padding(EtaTheme.spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs),
+        ) {
             overview.forEach { tier -> TierCell(tier, Modifier.weight(1f)) }
         }
         EtaText(
@@ -887,55 +954,51 @@ private fun PriorityBar(
                 color = EtaTheme.colors.warning,
             )
         }
-        if (showSkipTier || skipped) {
-            Row(horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
-                if (showSkipTier) {
-                    EtaButton(
-                        text = "Stufe überspringen",
-                        style = EtaButtonStyle.Secondary,
-                        onClick = onSkipTier,
-                    )
-                }
-                if (skipped) {
-                    EtaButton(
-                        text = "Von vorn",
-                        style = EtaButtonStyle.Secondary,
-                        onClick = onReset,
-                    )
-                }
-            }
+        if (skipped) {
+            EtaButton(
+                text = "Von vorn",
+                style = EtaButtonStyle.Secondary,
+                compact = true,
+                onClick = onReset,
+            )
         }
     }
 }
 
-/** One priority in the bar: its name, how many cards are open, and where it stands. */
+/** One priority in the bar: its name and how many cards are open; the one on offer is filled. */
 @Composable
 private fun TierCell(tier: TierOverview, modifier: Modifier) {
     val offered = tier.state == TierState.CURRENT
-    Column(modifier = modifier) {
+    val name = tier.priority?.formatShortLabel() ?: "Ohne Stufe"
+    // The state is said by colour and fill; the words go to the screen reader.
+    val spoken = "$name: ${tier.open} offen, ${stateLabel(tier)}"
+    Column(
+        modifier = modifier
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .background(
+                if (offered) EtaTheme.colors.hero else Color.Transparent,
+                EtaTheme.shapes.small,
+            )
+            .padding(vertical = EtaTheme.spacing.sm, horizontal = EtaTheme.spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         EtaText(
-            text = tier.priority?.formatShortLabel() ?: "Ohne Stufe",
+            text = name,
             style = EtaTheme.typography.caption,
-            color = if (offered) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
+            color = if (offered) EtaTheme.colors.onHeroMuted else EtaTheme.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         EtaText(
-            text = "${tier.open} offen",
-            style = EtaTheme.typography.caption,
-            color = EtaTheme.colors.textMuted,
-            maxLines = 1,
-        )
-        EtaText(
-            text = stateLabel(tier),
-            style = EtaTheme.typography.caption,
-            color = when (tier.state) {
-                TierState.CURRENT -> EtaTheme.colors.accent
-                TierState.PASSED_NO_FIT -> EtaTheme.colors.warning
-                else -> EtaTheme.colors.textMuted
+            text = tier.open.toString(),
+            style = EtaTheme.typography.heading,
+            color = when {
+                offered -> EtaTheme.colors.onHero
+                tier.state == TierState.PASSED_NO_FIT -> EtaTheme.colors.warning
+                tier.open == 0 -> EtaTheme.colors.textMuted
+                else -> EtaTheme.colors.textPrimary
             },
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -955,7 +1018,11 @@ private fun PlannerHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier.fillMaxWidth()) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
+    ) {
         Column(Modifier.weight(1f)) {
             EtaText(
                 text = when {
@@ -970,21 +1037,24 @@ private fun PlannerHeader(
                 style = EtaTheme.typography.caption,
                 color = EtaTheme.colors.textSecondary,
             )
-            // Here as well as on the dashboard, because this is where a rate is
-            // chosen: placing a Custom Spend should visibly cost something.
-            if (LocalPointsVisible.current) {
-                EtaText(
-                    text = "Prognose: ${formatSignedPoints(state.plannedYield)} Punkte, " +
-                        "wenn alles erledigt wird",
-                    style = EtaTheme.typography.caption,
-                    color = when {
-                        state.plannedYield < 0 -> EtaTheme.colors.danger
-                        else -> EtaTheme.colors.textMuted
-                    },
-                )
-            }
         }
-        EtaButton(text = "Zurück", style = EtaButtonStyle.Secondary, onClick = onClose)
+        // Here as well as on the dashboard, because this is where a rate is
+        // chosen: placing a Custom Spend should visibly cost something. One figure
+        // in a chip rather than a sentence; the sentence is what the screen reader gets.
+        if (LocalPointsVisible.current) {
+            val forecast = "Prognose: ${formatSignedPoints(state.plannedYield)} Punkte, " +
+                "wenn alles erledigt wird"
+            EtaText(
+                text = formatSignedPoints(state.plannedYield),
+                style = EtaTheme.typography.label,
+                color = if (state.plannedYield < 0) EtaTheme.colors.danger else EtaTheme.colors.textPrimary,
+                modifier = Modifier
+                    .semantics { contentDescription = forecast }
+                    .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.pill)
+                    .padding(horizontal = EtaTheme.spacing.md, vertical = EtaTheme.spacing.xs),
+            )
+        }
+        EtaButton(text = "Zurück", style = EtaButtonStyle.Secondary, compact = true, onClick = onClose)
     }
 }
 
@@ -999,7 +1069,9 @@ private fun PlannerFooter(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(EtaTheme.colors.surfaceRaised, FOOTER_SHAPE)
             .padding(EtaTheme.spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
     ) {
         // A day being lived is never confirmed again. It was planned last night,

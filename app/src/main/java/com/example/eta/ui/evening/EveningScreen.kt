@@ -58,7 +58,7 @@ fun EveningScreen(
                 .padding(EtaTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
-            EtaText(text = "Abend", style = EtaTheme.typography.title)
+            EtaText(text = "Abend", style = EtaTheme.typography.display)
             when (step) {
                 EveningStep.WAKE_ASK -> state.wakeTime?.let { time ->
                     WakeAskCard(time = time, onNext = { index++ })

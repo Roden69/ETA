@@ -32,7 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +59,7 @@ import com.example.eta.domain.stats.timerPensum
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaButtonStyle
 import com.example.eta.ui.components.EtaScreen
+import com.example.eta.ui.components.EtaChevron
 import com.example.eta.ui.components.EtaText
 import com.example.eta.ui.format.formatShort
 import com.example.eta.ui.theme.EtaTheme
@@ -98,7 +99,7 @@ fun StatisticsScreen(viewModel: StatisticsViewModel) {
             verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.lg),
         ) {
             Column {
-                EtaText(text = "Statistiken", style = EtaTheme.typography.title)
+                EtaText(text = "Statistiken", style = EtaTheme.typography.display)
                 EtaText(
                     text = "Gezählt werden abgeschlossene Tage; der heutige läuft noch.",
                     style = EtaTheme.typography.caption,
@@ -180,12 +181,10 @@ private fun NothingYet() {
 
 // --- the three grounds ---------------------------------------------------------------
 
-/** How wide the coloured edge of a card is. */
-private val EDGE = 5.dp
-
 /**
- * A card of the page: a surface with an edge in [tint] down its left side, which
- * is what tells one card from the next while scrolling past.
+ * A card of the page: a tonal panel with a dot in [tint] in its top corner, which
+ * is what tells the three grounds apart while scrolling past. A dot, not a stripe
+ * down the side: a full-height coloured edge is the commonest tell of a generated card.
  */
 @Composable
 private fun StatCard(tint: Color, content: @Composable ColumnScope.() -> Unit) {
@@ -194,11 +193,17 @@ private fun StatCard(tint: Color, content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(EtaTheme.colors.surface)
-            .drawBehind { drawRect(color = tint, size = Size(EDGE.toPx(), size.height)) }
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .background(EtaTheme.colors.surfaceRaised)
+            .drawBehind {
+                drawCircle(
+                    color = tint,
+                    radius = 4.dp.toPx(),
+                    center = Offset(size.width - 14.dp.toPx(), 14.dp.toPx()),
+                )
+            }
+            .border(1.dp, EtaTheme.colors.panelEdge, shape)
             .padding(
-                start = EtaTheme.spacing.lg + EDGE,
+                start = EtaTheme.spacing.lg,
                 top = EtaTheme.spacing.lg,
                 end = EtaTheme.spacing.lg,
                 bottom = EtaTheme.spacing.lg,
@@ -239,11 +244,7 @@ private fun FoldCard(
                 )
             }
             Spacer(Modifier.size(EtaTheme.spacing.sm))
-            EtaText(
-                text = if (expanded) "▴" else "▾",
-                style = EtaTheme.typography.label,
-                color = EtaTheme.colors.textMuted,
-            )
+            EtaChevron(expanded = expanded)
         }
         if (expanded) content()
     }
@@ -259,7 +260,7 @@ private fun StatTile(
     Column(
         modifier = modifier
             .background(EtaTheme.colors.background, shape)
-            .border(1.dp, EtaTheme.colors.border, shape)
+            .border(1.dp, EtaTheme.colors.panelEdge, shape)
             .padding(EtaTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.xs),
         content = content,
@@ -568,11 +569,7 @@ private fun TaskFold(
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.size(EtaTheme.spacing.sm))
-            EtaText(
-                text = if (expanded) "▴" else "▾",
-                style = EtaTheme.typography.label,
-                color = EtaTheme.colors.textMuted,
-            )
+            EtaChevron(expanded = expanded)
         }
         if (!expanded) return@StatTile
 

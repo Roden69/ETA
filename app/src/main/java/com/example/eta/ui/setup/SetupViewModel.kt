@@ -148,6 +148,6 @@ class SetupViewModel(
             "Google braucht eine neue Freigabe. Verbinde den Kalender auf der vorigen Seite erneut. " +
                 "Die Einrichtung geht auch ohne Termine weiter."
         is SyncOutcome.Failed ->
-            "Termine konnten nicht geladen werden: ${outcome.reason}. Die Einrichtung geht trotzdem weiter."
+            "Termine konnten nicht geladen werden. ${outcome.reason} Die Einrichtung geht trotzdem weiter."
     }
 }

@@ -4,19 +4,29 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalView
 import com.example.eta.domain.model.Category
 import com.example.eta.domain.model.Item
 import com.example.eta.domain.model.ItemRole
 import com.example.eta.domain.model.ItemType
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 
 private val LocalEtaColors = staticCompositionLocalOf<EtaColors> {
+    error("No EtaColors provided — wrap the content in EtaTheme.")
+}
+private val LocalEtaHeroColors = staticCompositionLocalOf<EtaColors> {
     error("No EtaColors provided — wrap the content in EtaTheme.")
 }
 private val LocalEtaTypography = staticCompositionLocalOf { DefaultEtaTypography }
 private val LocalEtaShapes = staticCompositionLocalOf { EtaShapes() }
 private val LocalEtaSpacing = staticCompositionLocalOf { EtaSpacing() }
+private val LocalEtaHaptics = staticCompositionLocalOf<EtaHaptics> {
+    error("No EtaHaptics provided — wrap the content in EtaTheme.")
+}
 
 /**
  * The app's design system, built on Compose Foundation only.
@@ -32,13 +42,60 @@ fun EtaTheme(
     choice: DesignChoice,
     content: @Composable () -> Unit,
 ) {
+    val systemDark = isSystemInDarkTheme()
+    val view = LocalView.current
+    val haptics = remember(view, choice.haptics) { EtaHaptics(view, choice.haptics) }
     CompositionLocalProvider(
-        LocalEtaColors provides choice.colors(systemDark = isSystemInDarkTheme()),
+        LocalEtaColors provides choice.colors(systemDark),
+        LocalEtaHeroColors provides choice.heroColors(systemDark),
         LocalEtaTypography provides DefaultEtaTypography,
         LocalEtaShapes provides shapesOf(choice.design),
         LocalEtaSpacing provides EtaSpacing(),
+        LocalEtaHaptics provides haptics,
         content = content,
     )
+}
+
+/**
+ * The palette inside [EtaHeroTheme]: the ground turned inside out.
+ *
+ * The hero's own tokens become the ground and the text, and the accent is the one
+ * fitted to it. The signal colours (success, warning, danger) come from the
+ * opposite brightness of the same design — the day's green on the night's ink
+ * would not reach readable contrast, and the night's does.
+ */
+internal fun DesignChoice.heroColors(systemDark: Boolean): EtaColors {
+    val base = colors(systemDark)
+    val other = colorsOf(design, dark = !base.isDark)
+    return other.copy(
+        background = base.hero,
+        surface = base.hero,
+        inset = lerp(base.hero, base.onHero, 0.12f),
+        surfaceRaised = lerp(base.hero, base.onHero, 0.08f),
+        border = base.onHeroMuted.copy(alpha = 0.35f).compositeOver(base.hero),
+        panelEdge = Color.Transparent,
+        textPrimary = base.onHero,
+        textSecondary = base.onHeroMuted,
+        textMuted = base.onHeroMuted,
+        accent = base.heroAccent,
+        accentSoft = base.heroAccent.copy(alpha = 0.2f).compositeOver(base.hero),
+        onAccent = onAccentFor(base.heroAccent),
+        hero = base.hero,
+        onHero = base.onHero,
+        onHeroMuted = base.onHeroMuted,
+        heroAccent = base.heroAccent,
+        isDark = !base.isDark,
+    )
+}
+
+/**
+ * Everything inside reads the hero's palette: [EtaTheme.colors] answers with ink and
+ * paper swapped, so plain text, checkboxes and buttons need no hero variant of
+ * their own. Only the component that draws the hero panel should open it.
+ */
+@Composable
+fun EtaHeroTheme(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalEtaColors provides LocalEtaHeroColors.current, content = content)
 }
 
 /** Access point for the tokens, mirroring how MaterialTheme is normally read. */
@@ -54,6 +111,9 @@ object EtaTheme {
 
     val spacing: EtaSpacing
         @Composable @ReadOnlyComposable get() = LocalEtaSpacing.current
+
+    val haptics: EtaHaptics
+        @Composable @ReadOnlyComposable get() = LocalEtaHaptics.current
 }
 
 /**

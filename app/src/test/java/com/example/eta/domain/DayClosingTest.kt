@@ -63,12 +63,12 @@ class DayClosingTest {
         val standing = recurring().copy(role = ItemRole.BREAK)
 
         assertFalse(standing.isOneOffBreak)
-        assertEquals(DiscardConsequence.OFFER_MAKE_UP, consequenceOf(standing))
+        assertEquals(DiscardConsequence.NONE, consequenceOf(standing))
     }
 
     @Test
-    fun `a discarded recurring occurrence offers a catch up`() {
-        assertEquals(DiscardConsequence.OFFER_MAKE_UP, consequenceOf(recurring()))
+    fun `a discarded recurring occurrence offers nothing`() {
+        assertEquals(DiscardConsequence.NONE, consequenceOf(recurring()))
     }
 
     @Test
