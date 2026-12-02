@@ -31,9 +31,12 @@ snapping, and where a block can actually go.
   becomes true — it used to fire on any touch while `onPullEnd` only fired for a
   real pull, so turning the revolver left the screen holding a drag that never
   ended.
-- Corners carry meaning (`shapes.draggedBlock` vs `shapes.fixedBlock`). Only
-  `BlockOrigin.DRAGGED` blocks move — and, since step 37, a standing occurrence
-  the user made *Flexibel*; see below.
+- Corners carry meaning (`shapes.draggedBlock` vs `shapes.fixedBlock`): rounded is a block
+  placed by hand or dragged off its hour, square one the schedule laid down. **Every block but a
+  calendar appointment is dragged** (`PlannedBlock.isDraggable`, issue #65); a standing
+  occurrence moves for that one day and is marked `flexible` by the drop, so a dynamic
+  growth task does not move it back. Grouping and "Vom Tag nehmen" stay with
+  `isHandPlaced`.
 - **A drag snaps and says where it will land.** The block reports its candidate
   minute upward while the finger is down, the timeline draws the same
   `DropIndicator` a revolver drop draws, and the block's own offset follows the
@@ -53,10 +56,11 @@ snapping, and where a block can actually go.
 - **Dropping a block on the revolver unplans it** — the block goes and the ToDo
   returns to `Stage.WEEK`, exactly what "Vom Tag nehmen" does in the edit dialog.
   Offered only for a movable block.
-- **A tap shows the full name**, time and note in a bubble above the day, for as
-  long as the block stays selected: a quarter-hour block is 16dp tall and will never
-  hold its own label, and long-press already meant "edit".
-- **Long-press opens `BlockEditDialog`.** Name and category are edited on the
+- **A tap opens `BlockEditDialog`** on an unconfirmed day (issue #65); only a drag moves.
+  On a confirmed day, and in the week tab, a tap still shows the full name, time and note
+  in a bubble above the day, for as long as the block stays selected: a quarter-hour
+  block is 16dp tall and will never hold its own label.
+- **Long-press also opens `BlockEditDialog`.** Name and category are edited on the
   **item** and so change every future occurrence; start and duration on the
   **block**. The dialog says which is which rather than hiding the split, and folds
   its per-occurrence rows into an `EtaExpander`. A SPEND item gets `RateField` in
@@ -66,7 +70,7 @@ snapping, and where a block can actually go.
 - **A standing occurrence shows its task read-only** in `BlockEditDialog`: name,
   category, note for every occurrence and the end sound are said to belong to the
   task and are changed in "Generell" or on the Listen tab. Only the block's own
-  start, length, margins, note and "Flexibel" are editable there.
+  start, length, margins and note are editable there.
 - **Steps in a block** (issue #43): listed in the block when every step fits the
   room below the name and time; otherwise the time line says "n Schritte". A tap
   opens the bubble, which lists them all. The same block draws them in the week tab.
@@ -162,15 +166,14 @@ those is a place for them to come apart. As columns there is nothing to keep in 
   right: a break belongs to what you are doing now, never to what is coming.
 
 
-### "Flexibel": a standing occurrence that may be dragged (step 37)
+### "Flexibel": a standing occurrence that was put somewhere (step 37, reshaped by issue #65)
 
-`PlannedBlock.flexible`, a checkbox in `BlockEditDialog` shown on a block of
-`BlockOrigin.RECURRING` and on nothing else. Ticked and saved, that one occurrence
-is drawn with rounded corners and dragged like a ToDo. Database **version 26**.
+`PlannedBlock.flexible`. There is **no checkbox any more**: every standing occurrence can be
+dragged in the day planner (`isDraggable`), and the drop sets the flag. Flexible occurrences
+are drawn with rounded corners. Database **version 26**.
 
-- **On the block, never on the definition**, by the user's rule: the option is
-  granted to an occurrence that already stands on a day. No form that edits a
-  standing task offers it, and the next occurrence is as fixed as ever.
+- **On the block, never on the definition**: the flag is set by a drag of that one
+  occurrence, and the next occurrence is as fixed as ever.
 - **`isMovable` now only answers "may it be dragged"** — hand-placed, or a flexible
   standing occurrence. **`isHandPlaced`** (`origin == DRAGGED`) is the question the
   rest used to ask of `isMovable` when the two were the same thing: "Vom Tag
@@ -179,9 +182,9 @@ is drawn with rounded corners and dragged like a ToDo. Database **version 26**.
   taken off the day — expansion would only lay it down again — and it is neither
   grouped nor grouped into, on either side of the drop. **A new caller has to pick
   the right one of the two.**
-- `DayPlannerViewModel.edit` writes the flag and refuses it on anything that is not
-  a recurring block; a calendar import with the flag set still does not move.
-- **A dynamic growth occurrence made flexible stays where it is put**:
+- `DayPlannerViewModel.moveAnyway` writes the flag, and only on a recurring block; a
+  calendar import is not draggable at all. `edit` leaves it as it is.
+- **A dynamic growth occurrence that was dragged stays where it is put**:
   `placeDynamicGrowth` treats it as an obstacle instead of moving it back, which
   is the one exception to "a dynamic growth block moved by hand moves back".
 - **Known limit:** an edit to the standing task relays its open occurrences after
@@ -234,6 +237,8 @@ block.
   cards at the edges. The gestures are unchanged — swipe sideways to turn, pull down to place,
   long press — and the pull now reports the card's own position (`centreInRoot`) rather than the
   revolver's.
-- **"ToDo überspringen" sits beside the fold** ("Einklappen"), not in a row of its own.
+- **"ToDo überspringen" and "Stufe überspringen" share one row** under the revolver
+  (`RevolverFold`, issue #64): the same compact button at half width each, side by side,
+  above the fold toggle. "Von vorn" stays in the priority bar.
 - **Notices** (no free time, break findings, week without free time) are `EtaNotice`; the footer is a
   raised sheet with rounded top corners.

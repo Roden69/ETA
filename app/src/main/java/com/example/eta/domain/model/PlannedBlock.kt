@@ -195,6 +195,14 @@ data class PlannedBlock(
         get() = origin == BlockOrigin.DRAGGED || (flexible && origin == BlockOrigin.RECURRING)
 
     /**
+     * Whether the day planner lets a finger drag the block: everything but an
+     * appointment the calendar owns. A standing occurrence moves for this one day
+     * only — [isMovable] is still what marks it as placed by hand afterwards.
+     */
+    @get:Ignore
+    val isDraggable: Boolean get() = isMovable || origin == BlockOrigin.RECURRING
+
+    /**
      * Whether the user put this block on the day themselves, as opposed to the
      * schedule or the calendar laying it down.
      *

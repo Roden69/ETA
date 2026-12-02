@@ -269,9 +269,7 @@ fun DayPlannerScreen(
                         overview = state.priorityOverview,
                         lockedBelow = state.lockedPriorities,
                         passedAbove = state.passedPriorities,
-                        canSkip = state.canSkipPriority,
                         skipped = state.prioritySkipped,
-                        onSkipTier = { state.revolverPriority?.let(viewModel::skipPriority) },
                         onReset = viewModel::resetPriority,
                     )
                 }
@@ -333,6 +331,14 @@ fun DayPlannerScreen(
                         folded = revolverFolded,
                         onToggle = { revolverFolded = !revolverFolded },
                         onSkip = centre?.takeIf { revolverOut }?.let { c -> { viewModel.skipItem(c.id) } },
+                        // Flexibilität: waving a whole tier past is only there when the
+                        // setting is on and a lower tier is still waiting.
+                        onSkipTier = state.revolverPriority
+                            ?.takeIf {
+                                revolverOut && state.priorityOverview.isNotEmpty() &&
+                                    state.canSkipPriority && state.lockedPriorities > 0
+                            }
+                            ?.let { priority -> { viewModel.skipPriority(priority) } },
                     )
                 }
 
@@ -389,6 +395,7 @@ fun DayPlannerScreen(
                                 // where a new ToDo is not.
                                 { minute -> draft = TimelineDraft.at(minute) }
                             },
+                            onBlockTap = if (state.isConfirmed) null else { entry -> editing = entry },
                             onBlockLongPress = { entry, minute ->
                                 // Blocks that share time stand side by side now, so a
                                 // press names the one it landed on; only a called-off
@@ -515,9 +522,9 @@ fun DayPlannerScreen(
             foldCandidates = state.foldable.foldCandidatesExcept(entry.item.id),
             onSubtasks = { viewModel.saveSubtasks(entry.block.id, it) },
             onDismiss = { editing = null },
-            onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex ->
+            onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate ->
                 viewModel.edit(
-                    entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex,
+                    entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate,
                 )
                 editing = null
             },
@@ -715,40 +722,73 @@ fun DayPlannerScreen(
  * Always there while the day is being planned, in both states, which is what
  * keeps the day where it is: it is the edge the hours lie against, and only what
  * is above it comes and goes.
+ *
+ * The two ways to wave something past the revolver — one card, one whole tier —
+ * share a row and a look: the same compact button, the same width, side by side.
  */
 @Composable
-private fun RevolverFold(folded: Boolean, onToggle: () -> Unit, onSkip: (() -> Unit)? = null) {
+private fun RevolverFold(
+    folded: Boolean,
+    onToggle: () -> Unit,
+    onSkip: (() -> Unit)? = null,
+    onSkipTier: (() -> Unit)? = null,
+) {
     val interactionSource = remember { MutableInteractionSource() }
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = EtaTheme.spacing.lg, vertical = EtaTheme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Beside the fold rather than in a row of its own: it belongs to the card in
-        // the revolver above, and a full-width button took a line of the day for it.
-        if (onSkip != null) {
-            EtaButton(
-                text = "ToDo überspringen",
-                style = EtaButtonStyle.Secondary,
-                compact = true,
-                onClick = onSkip,
-            )
+        if (onSkip != null || onSkipTier != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm),
+            ) {
+                // An empty half rather than a stretched button: the one left stays
+                // where it was and the same width as when both are there.
+                if (onSkip != null) {
+                    EtaButton(
+                        text = "ToDo überspringen",
+                        style = EtaButtonStyle.Secondary,
+                        compact = true,
+                        onClick = onSkip,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                if (onSkipTier != null) {
+                    EtaButton(
+                        text = "Stufe überspringen",
+                        style = EtaButtonStyle.Secondary,
+                        compact = true,
+                        onClick = onSkipTier,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
         }
-        Spacer(Modifier.weight(1f))
         Row(
-            modifier = Modifier
-                .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
-                .padding(vertical = EtaTheme.spacing.sm, horizontal = EtaTheme.spacing.xs),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EtaText(
-                text = if (folded) "ToDos ausklappen" else "Einklappen",
-                style = EtaTheme.typography.caption,
-                color = EtaTheme.colors.textMuted,
-            )
-            Spacer(Modifier.width(EtaTheme.spacing.xs))
-            EtaChevron(expanded = !folded)
+            Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
+                    .padding(vertical = EtaTheme.spacing.sm, horizontal = EtaTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EtaText(
+                    text = if (folded) "ToDos ausklappen" else "Einklappen",
+                    style = EtaTheme.typography.caption,
+                    color = EtaTheme.colors.textMuted,
+                )
+                Spacer(Modifier.width(EtaTheme.spacing.xs))
+                EtaChevron(expanded = !folded)
+            }
         }
     }
 }
@@ -864,22 +904,19 @@ private fun DraftFooter(onCancel: () -> Unit, onConfirm: () -> Unit) {
 /**
  * Every priority in order, with how many of its cards are still open and where
  * it stands, so the user sees all four categories rather than only the one on
- * offer. Waving a whole tier past is a setting ([canSkip], under Flexibilität);
- * skipping a single card is always there, under the revolver.
+ * offer. The ways to skip sit under the revolver ([RevolverFold]); "Von vorn"
+ * belongs here, because it takes back what the bar shows as skipped.
  */
 @Composable
 private fun PriorityBar(
     overview: List<TierOverview>,
     lockedBelow: Int,
     passedAbove: Int,
-    canSkip: Boolean,
     skipped: Boolean,
-    onSkipTier: () -> Unit,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val offered = overview.any { it.state == TierState.CURRENT }
-    val showSkipTier = canSkip && lockedBelow > 0
 
     Column(
         modifier = modifier
@@ -917,23 +954,13 @@ private fun PriorityBar(
                 color = EtaTheme.colors.warning,
             )
         }
-        if (showSkipTier || skipped) {
-            Row(horizontalArrangement = Arrangement.spacedBy(EtaTheme.spacing.sm)) {
-                if (showSkipTier) {
-                    EtaButton(
-                        text = "Stufe überspringen",
-                        style = EtaButtonStyle.Secondary,
-                        onClick = onSkipTier,
-                    )
-                }
-                if (skipped) {
-                    EtaButton(
-                        text = "Von vorn",
-                        style = EtaButtonStyle.Secondary,
-                        onClick = onReset,
-                    )
-                }
-            }
+        if (skipped) {
+            EtaButton(
+                text = "Von vorn",
+                style = EtaButtonStyle.Secondary,
+                compact = true,
+                onClick = onReset,
+            )
         }
     }
 }

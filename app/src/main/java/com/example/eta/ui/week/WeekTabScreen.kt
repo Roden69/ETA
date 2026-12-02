@@ -466,9 +466,9 @@ fun WeekTabScreen(
                 foldCandidates = state.foldable.foldCandidatesExcept(entry.item.id),
                 onSubtasks = { plannerViewModel.saveSubtasks(entry.block.id, it) },
                 onDismiss = { editingBlockId = null },
-                onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex ->
+                onSave = { n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate ->
                     plannerViewModel.edit(
-                        entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate, flex,
+                        entry, n, cat, start, dur, bNote, iNote, travel, back, pause, sound, rate,
                     )
                     editingBlockId = null
                 },

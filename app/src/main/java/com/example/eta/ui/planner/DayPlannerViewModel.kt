@@ -707,7 +707,7 @@ class DayPlannerViewModel(
     }
 
     /**
-     * Moving a block already on the day; recurring and imported ones stay put.
+     * Moving a block already on the day; a calendar appointment stays put.
      *
      * Takes an **id**, and looks the row up in its own state. A view model handed
      * a row cannot tell how old it is, and the one the day planner used to hand it
@@ -718,7 +718,7 @@ class DayPlannerViewModel(
     fun move(blockId: String, toMinute: Int) {
         val state = uiState.value
         val entry = state.blocks.firstOrNull { it.block.id == blockId } ?: return
-        if (!entry.block.isMovable) return
+        if (!entry.block.isDraggable) return
 
         // Dropped on top of another movable task? Then this is a question, not a
         // slide: the two may be meant as one activity. The old behaviour is one of
@@ -726,9 +726,10 @@ class DayPlannerViewModel(
         // next free slot is a gesture the planner has always had and a dense day
         // needs.
         //
-        // Only movable targets. A recurring occurrence and an imported appointment
-        // cannot be dragged, so they can be neither grouped nor grouped into —
-        // which is what keeps a merge from being able to swallow a standing task.
+        // Only hand-placed targets. A standing occurrence can be dragged now, but it
+        // stays that task, and an imported appointment cannot be dragged at all, so
+        // neither is grouped or grouped into — which is what keeps a merge from
+        // being able to swallow a standing task.
         val landedOn = state.blocks
             .filterNot { it.block.id == blockId }
             .filter { it.block.isHandPlaced }
@@ -751,11 +752,17 @@ class DayPlannerViewModel(
     fun moveAnyway(blockId: String, toMinute: Int) {
         _mergeRequest.value = null
         val block = uiState.value.blocks.firstOrNull { it.block.id == blockId }?.block ?: return
-        if (!block.isMovable) return
+        if (!block.isDraggable) return
         viewModelScope.launch {
             val existing = uiState.value.blocks.standing()
             val wanted = snapToGrid(toMinute).coerceIn(0, MINUTES_PER_DAY - 1)
-            val moved = block.copy(start = minuteToLocalTime(wanted), updatedAt = clock.now())
+            // A standing occurrence dragged by hand is flexible from then on: it was put
+            // there on purpose, and a dynamic growth task must not move it back.
+            val moved = block.copy(
+                start = minuteToLocalTime(wanted),
+                flexible = block.flexible || block.origin == BlockOrigin.RECURRING,
+                updatedAt = clock.now(),
+            )
 
             if (canPlace(existing, moved)) {
                 planRepository.addBlock(moved)
@@ -774,7 +781,9 @@ class DayPlannerViewModel(
                 _feedback.value = PlacementFeedback.NoRoom("Der Block")
                 return@launch
             }
-            planRepository.addBlock(moved.copy(start = minuteToLocalTime(start)))
+            planRepository.addBlock(
+                moved.copy(start = minuteToLocalTime(start)),
+            )
         }
     }
 
@@ -1031,7 +1040,6 @@ class DayPlannerViewModel(
         breakAfter: Duration?,
         endSound: Boolean,
         pointsPerHour: Double?,
-        flexible: Boolean = entry.block.flexible,
     ) {
         viewModelScope.launch {
             val now = clock.now()
@@ -1063,9 +1071,6 @@ class DayPlannerViewModel(
                     travelBefore = travelBefore,
                     returnAfter = returnAfter,
                     breakAfter = breakAfter,
-                    // Only a standing occurrence can be made flexible; anything
-                    // else either moves already or is the calendar's.
-                    flexible = flexible && entry.block.origin == BlockOrigin.RECURRING,
                     updatedAt = now,
                 ),
             )

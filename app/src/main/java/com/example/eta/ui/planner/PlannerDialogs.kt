@@ -128,7 +128,6 @@ fun BlockEditDialog(
         breakAfter: Duration?,
         endSound: Boolean,
         pointsPerHour: Double?,
-        flexible: Boolean,
     ) -> Unit,
     onRemove: () -> Unit,
     onCancelBlock: () -> Unit = {},
@@ -183,10 +182,6 @@ fun BlockEditDialog(
     var rate by remember(entry.block.id) { mutableDoubleStateOf(entry.item.pointsPerHour ?: 0.0) }
     var building by remember(entry.block.id) { mutableStateOf(false) }
     val pointsVisible = LocalPointsVisible.current
-    // "Flexibel" is offered on an occurrence of a standing task and on nothing
-    // else: a ToDo moves already, and an appointment is the calendar's to move.
-    val canBeFlexible = entry.block.origin == BlockOrigin.RECURRING
-    var flexible by remember(entry.block.id) { mutableStateOf(entry.block.flexible) }
     // The hold is the gesture; this is the question behind it. An excuse waives
     // a charge, and a thumb resting on a button should not be able to do that.
     var confirmingExcuse by remember(entry.block.id) { mutableStateOf(false) }
@@ -261,17 +256,6 @@ fun BlockEditDialog(
         // most blocks do not use should not stand between the duration and the
         // Sichern button. The count in the header says whether there is anything
         // inside worth opening.
-        if (canBeFlexible) {
-            CheckRow(
-                checked = flexible,
-                onCheckedChange = { flexible = it },
-                label = "Flexibel",
-                hint = "Dieser eine Termin lässt sich dann im Tagesplan verschieben wie " +
-                    "ein ToDo. Gilt nur für diesen Tag — die Aufgabe selbst und ihre " +
-                    "anderen Termine bleiben fest.",
-            )
-        }
-
         val activeExtras = listOf(endSound && !locked, travel != null, returnAfter != null, breakAfter != null)
             .count { it }
         EtaExpander(
@@ -454,7 +438,6 @@ fun BlockEditDialog(
                         breakAfter,
                         endSound,
                         if (spend) rate else entry.item.pointsPerHour,
-                        flexible,
                     )
                 },
             )

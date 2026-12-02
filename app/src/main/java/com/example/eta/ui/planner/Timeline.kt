@@ -149,13 +149,19 @@ fun DayTimeline(
      * from that minute what else is under there — see [coveringMinute].
      */
     onBlockLongPress: (entry: BlockWithItem, minute: Int) -> Unit = { _, _ -> },
+    /**
+     * A plain tap on a block. Null keeps the tap as it was — the bubble with the full
+     * name, time and note — which is what the week timetable and a confirmed day show;
+     * the planner hands in the edit dialog, so a tap edits and only a drag moves.
+     */
+    onBlockTap: ((entry: BlockWithItem) -> Unit)? = null,
     onBlockMoved: (blockId: String, minute: Int) -> Unit = { _, _ -> },
     /**
      * Which blocks a finger may drag. The planner's own answer by default; the
      * week timetable has one of its own, where what moves is a standing task
      * that has been unlocked and nothing else.
      */
-    movable: (BlockWithItem) -> Boolean = { it.block.isMovable },
+    movable: (BlockWithItem) -> Boolean = { it.block.isDraggable },
     /**
      * A long press on a stretch nothing stands on, with its minute. Null where
      * the day cannot take anything new.
@@ -341,7 +347,13 @@ fun DayTimeline(
                 checkedIds = checked[entry.block.id].orEmpty(),
                 selected = entry.block.id == selectedId,
                 onTap = {
-                    selectedId = if (selectedId == entry.block.id) null else entry.block.id
+                    val tapped = onBlockTap
+                    if (tapped != null) {
+                        selectedId = null
+                        tapped(entry)
+                    } else {
+                        selectedId = if (selectedId == entry.block.id) null else entry.block.id
+                    }
                 },
                 onLongPress = { minute ->
                     selectedId = null
