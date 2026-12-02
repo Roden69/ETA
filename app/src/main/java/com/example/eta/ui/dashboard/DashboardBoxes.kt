@@ -830,6 +830,14 @@ fun TasksBox(
      * read from, and an id cannot go stale.
      */
     onEdit: ((blockId: String) -> Unit)? = null,
+    /** The steps of every block, and which of them each block's day has ticked off. */
+    subtasks: Map<String, List<Subtask>> = emptyMap(),
+    checked: Map<String, Set<String>> = emptyMap(),
+    /**
+     * A finished block with steps still open offers to tick them afterwards; null
+     * offers nothing. Handed the block, which the caller resolves again by id.
+     */
+    onSteps: ((BlockWithItem) -> Unit)? = null,
     /** The timer under every open Timer-Task of the list; null shows none. */
     timer: TimerActions? = null,
     emptyHint: String = "Nichts geplant.",
@@ -889,6 +897,9 @@ fun TasksBox(
                                 onUncancel = onUncancel,
                                 onEdit = onEdit,
                                 timer = timer,
+                                openSteps = subtasks[entry.item.id].orEmpty()
+                                    .count { it.id !in checked[entry.block.id].orEmpty() },
+                                onSteps = onSteps,
                             )
                         }
                         if (onCancel == null) {
@@ -919,6 +930,9 @@ private fun TaskRow(
     onUncancel: ((BlockWithItem) -> Unit)? = null,
     onEdit: ((blockId: String) -> Unit)? = null,
     timer: TimerActions? = null,
+    /** Steps of this block not yet ticked off on its day. */
+    openSteps: Int = 0,
+    onSteps: ((BlockWithItem) -> Unit)? = null,
 ) {
     var pickingStart by remember(entry.block.id) { mutableStateOf(false) }
     var offeringUncancel by remember(entry.block.id) { mutableStateOf(false) }
@@ -1016,6 +1030,18 @@ private fun TaskRow(
             TimerControls(
                 entry = entry,
                 actions = timer,
+                modifier = Modifier.padding(start = 46.dp),
+            )
+        }
+
+        // Ticked off in a hurry, steps and all: they can still be answered here, for
+        // the rest of the day.
+        if (entry.block.isCompleted && openSteps > 0 && onSteps != null) {
+            EtaButton(
+                text = if (openSteps == 1) "1 Schritt abhaken" else "$openSteps Schritte abhaken",
+                style = EtaButtonStyle.Secondary,
+                compact = true,
+                onClick = { onSteps(entry) },
                 modifier = Modifier.padding(start = 46.dp),
             )
         }

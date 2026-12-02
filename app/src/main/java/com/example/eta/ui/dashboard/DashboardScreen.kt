@@ -259,6 +259,12 @@ private fun TodayPage(
         var pomodoroFor by remember { mutableStateOf<Pair<BlockWithItem, Boolean>?>(null) }
 
         var confirming by remember { mutableStateOf<BlockWithItem?>(null) }
+        // The steps of a task being ticked off (or looked at afterwards), as the block's
+        // id and whether the tick of the task itself is still to come.
+        var stepCheck by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+        fun openStepsOf(entry: BlockWithItem): Int =
+            state.subtasks[entry.item.id].orEmpty()
+                .count { it.id !in state.checked[entry.block.id].orEmpty() }
         val followUp by viewModel.followUp.collectAsStateWithLifecycle()
 
         // Timer-Tasks: the buttons under them, and the three things they can
@@ -286,7 +292,10 @@ private fun TodayPage(
             checked = state.checked,
             checkTimes = state.checkTimes,
             onCheckSubtask = viewModel::setSubtaskChecked,
-            onConfirm = { confirming = it },
+            onConfirm = { entry ->
+                // A group with steps asks about them first; the tick comes after.
+                if (openStepsOf(entry) > 0) stepCheck = entry.block.id to true else confirming = entry
+            },
             timer = timerActions,
             greeting = when {
                 sleep?.morning == true -> "Guten Morgen!"
@@ -362,24 +371,12 @@ private fun TodayPage(
         // on one tap would be one slip away from a wrong day.
         val pointsVisible = LocalPointsVisible.current
         confirming?.let { entry ->
-            val steps = state.subtasks[entry.item.id].orEmpty()
-            val open = steps.count { it.id !in state.checked[entry.block.id].orEmpty() }
             ConfirmDialog(
                 title = "Als erledigt abhaken?",
                 message = buildString {
                     append("»")
                     append(entry.item.name)
                     append("« gilt damit als erledigt.")
-                    if (open > 0) {
-                        append(" ")
-                        append(
-                            if (open == 1) {
-                                "Ein Schritt ist noch offen — der Abendrückblick fragt danach."
-                            } else {
-                                "$open Schritte sind noch offen — der Abendrückblick fragt danach."
-                            },
-                        )
-                    }
                     if (pointsVisible) append(" Punkte werden erst am Abend verbucht.")
                 },
                 confirm = "Erledigt",
@@ -389,6 +386,30 @@ private fun TodayPage(
                     confirming = null
                 },
             )
+        }
+
+        // Held as an id and resolved against the list as it is now, so a tick shows
+        // in the dialog the moment it is written.
+        stepCheck?.let { (blockId, completing) ->
+            val entry = state.todayBlocks.firstOrNull { it.block.id == blockId }
+            if (entry == null) {
+                stepCheck = null
+            } else {
+                val steps = state.subtasks[entry.item.id].orEmpty()
+                SubtaskCheckDialog(
+                    name = entry.item.name,
+                    steps = steps,
+                    checkedIds = state.checked[blockId].orEmpty(),
+                    completing = completing,
+                    onCheck = { stepId, checked -> viewModel.setSubtaskChecked(blockId, stepId, checked) },
+                    onCheckAll = { viewModel.checkAllSubtasks(blockId, steps.map { it.id }) },
+                    onConfirm = {
+                        viewModel.toggleCompleted(entry)
+                        stepCheck = null
+                    },
+                    onDismiss = { stepCheck = null },
+                )
+            }
         }
 
         // What to do with the time that just came free. Only put where the tick was
@@ -491,11 +512,17 @@ private fun TodayPage(
                 // A Timer-Task is not simply ticked off: with its timer started
                 // the tick is "Ende", and without it the screen asks first.
                 when {
+                    // Steps first: the day moves on and the evening finds them open.
+                    entry.block.isOpen && !entry.item.timerTask && openStepsOf(entry) > 0 ->
+                        stepCheck = entry.block.id to true
                     !entry.item.timerTask || !entry.block.isOpen -> viewModel.toggleCompleted(entry)
                     entry.block.timerWasUsed -> viewModel.endTimer(entry.block.id)
                     else -> tickingTimerId = entry.block.id
                 }
             },
+            subtasks = state.subtasks,
+            checked = state.checked,
+            onSteps = { entry -> stepCheck = entry.block.id to false },
             timer = timerActions,
             onDurationChange = { entry, duration ->
                 viewModel.setActualDuration(entry.block, duration)

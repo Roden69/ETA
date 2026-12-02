@@ -388,6 +388,13 @@ class DashboardViewModel(
         viewModelScope.launch { subtaskRepository.setChecked(blockId, subtaskId, checked) }
     }
 
+    /** Every step of a group, ticked off on this day in one go. */
+    fun checkAllSubtasks(blockId: String, subtaskIds: Collection<String>) {
+        viewModelScope.launch {
+            subtaskIds.forEach { subtaskRepository.setChecked(blockId, it, true) }
+        }
+    }
+
     /**
      * Puts the question about the next task, where the tick was about now.
      *
