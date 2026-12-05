@@ -1,5 +1,6 @@
 package com.example.eta.domain.reevaluation
 
+import com.example.eta.domain.model.DayPlan
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -28,3 +29,12 @@ fun unsettledDays(
         .filter { it in plannedDays && it !in settled }
         .sorted()
 }
+
+/**
+ * Whether a finished catch-up run ends in today's planner.
+ *
+ * Only while today is still ahead of its evening: a day that is already settled has
+ * been closed and there is nothing left to plan in it, however its plan stands.
+ */
+fun planTodayAfterCatchUp(todayPlan: DayPlan?): Boolean =
+    todayPlan?.isConfirmed != true && todayPlan?.isSettled != true

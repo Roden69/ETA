@@ -68,6 +68,10 @@ forfeit and costs the points either way, and the streak rests on that settlement
 day with nothing planned leaves the gate open; going back is never blocked. A group
 whose steps are not all ticked offers to carry the rest over — see *Step 23*.
 
+**Steps are ticked here too** (#67). A block with steps shows "Schritte: n von m
+abgehakt" and opens `SubtaskCheckDialog` (without the task's own tick); a tick is
+written at once for that block and the remainder offer follows it.
+
 **Pager.** System Back turns back one page while the Tagesabschluss is not on its
 first page, and only then leaves it. Each page keeps its own scroll position, held by
 the screen rather than the page, because the pager composes only the pages near the
@@ -76,11 +80,13 @@ one in front.
 ### Making up a missed evening
 
 - **The run.** `CatchUpBannerViewModel.start` reads the days afresh and yields a
-  `CatchUpRun`: the days oldest first, and whether today's plan is still unconfirmed.
+  `CatchUpRun`: the days oldest first, and whether today is still to be planned
+  (`planTodayAfterCatchUp`: neither confirmed nor already settled).
   Each day opens `ReevaluationScreen` for that date (`ReevaluationViewModel(date)`),
   with the same verdicts and the same booking as an evening. "Überspringen" and the
   final booking both move on. Once the list is empty the run ends in today's planner
-  when today is unplanned, and on the dashboard otherwise.
+  when today is still to be planned, and on the dashboard otherwise. A today that is
+  settled already (its evening was closed first) is never planned afterwards.
 - **Booked once.** The view model reads `DayPlan.settledAt` on every refresh. A day
   already booked, for instance by an alarm that opened the evening late, leaves the
   screen at once; a second booking while one is running is refused.

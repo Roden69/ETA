@@ -77,6 +77,8 @@ import com.example.eta.ui.format.formatPoints
 import com.example.eta.ui.format.formatPointsWithUnit
 import com.example.eta.ui.format.formatShort
 import com.example.eta.ui.theme.EtaTheme
+import com.example.eta.domain.model.Subtask
+import com.example.eta.ui.dashboard.SubtaskCheckDialog
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 
@@ -293,6 +295,33 @@ private fun TasksStep(state: ReevaluationUiState, viewModel: ReevaluationViewMod
         }
     }
 
+    // The steps of a block, ticked off for the day being closed. Held as an id so the
+    // dialog follows the ticks as they are now.
+    var checkingStepsId by remember { mutableStateOf<String?>(null) }
+    checkingStepsId?.let { id ->
+        val entry = state.blocks.firstOrNull { it.block.id == id }
+        val steps = entry?.let { state.steps[it.item.id] }.orEmpty()
+        if (entry == null || steps.isEmpty()) {
+            checkingStepsId = null
+        } else {
+            SubtaskCheckDialog(
+                name = entry.item.name,
+                steps = steps,
+                checkedIds = state.checkedSteps[id].orEmpty(),
+                completing = false,
+                onCheck = { subtaskId, checked -> viewModel.setSubtaskChecked(id, subtaskId, checked) },
+                onCheckAll = {
+                    viewModel.checkAllSubtasks(
+                        id,
+                        steps.map { it.id }.filter { it !in state.checkedSteps[id].orEmpty() },
+                    )
+                },
+                onConfirm = {},
+                onDismiss = { checkingStepsId = null },
+            )
+        }
+    }
+
     EtaSurface(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(EtaTheme.spacing.md)) {
             EtaText(text = "Wurde alles abgearbeitet?", style = EtaTheme.typography.heading)
@@ -314,6 +343,9 @@ private fun TasksStep(state: ReevaluationUiState, viewModel: ReevaluationViewMod
             state.blocks.forEach { entry ->
                 BlockRow(
                     entry = entry,
+                    steps = state.steps[entry.item.id].orEmpty(),
+                    checkedSteps = state.checkedSteps[entry.block.id].orEmpty(),
+                    onSteps = { checkingStepsId = entry.block.id },
                     mayDiscard = tutorialAllows(TutorialGate.REEVALUATION_DISCARD + entry.item.id),
                     onToggle = {
                         // A Timer-Task that was never started is asked about
@@ -437,6 +469,9 @@ private fun TasksStep(state: ReevaluationUiState, viewModel: ReevaluationViewMod
 @Composable
 private fun BlockRow(
     entry: BlockWithItem,
+    steps: List<Subtask>,
+    checkedSteps: Set<String>,
+    onSteps: () -> Unit,
     onToggle: () -> Unit,
     onDiscard: () -> Unit,
     onExcuse: (String) -> Unit = {},
@@ -537,6 +572,19 @@ private fun BlockRow(
                     },
                     style = EtaTheme.typography.caption,
                     color = EtaTheme.colors.warning,
+                )
+            }
+            if (steps.isNotEmpty() && !cancelled) {
+                val open = steps.count { it.id !in checkedSteps }
+                EtaButton(
+                    text = if (open == 0) {
+                        "Schritte: alle ${steps.size} abgehakt"
+                    } else {
+                        "Schritte: ${steps.size - open} von ${steps.size} abgehakt"
+                    },
+                    style = EtaButtonStyle.Secondary,
+                    compact = true,
+                    onClick = onSteps,
                 )
             }
         }

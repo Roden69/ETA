@@ -1,9 +1,14 @@
 package com.example.eta.domain
 
+import com.example.eta.domain.model.DayPlan
 import com.example.eta.domain.reevaluation.DAILY_CATCH_UP_DAYS
+import com.example.eta.domain.reevaluation.planTodayAfterCatchUp
 import com.example.eta.domain.reevaluation.unsettledDays
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Today is the 18th: yesterday is the 17th, the day before it the 16th. */
@@ -40,5 +45,23 @@ class CatchUpTest {
     @Test
     fun `a day without planned blocks has nothing to catch up`() {
         assertEquals(emptyList<LocalDate>(), unsettledDays(today, window, emptyList(), emptySet()))
+    }
+
+    private val stamp = Instant.parse("2026-10-18T20:00:00Z")
+
+    @Test
+    fun `an unplanned today is planned after the catch-up`() {
+        assertTrue(planTodayAfterCatchUp(null))
+        assertTrue(planTodayAfterCatchUp(DayPlan(today)))
+    }
+
+    @Test
+    fun `a confirmed today is not planned again`() {
+        assertFalse(planTodayAfterCatchUp(DayPlan(today, confirmedAt = stamp)))
+    }
+
+    @Test
+    fun `a settled today is not planned after the catch-up`() {
+        assertFalse(planTodayAfterCatchUp(DayPlan(today, settledAt = stamp)))
     }
 }

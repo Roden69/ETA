@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.eta.data.repository.CatchUpService
 import com.example.eta.data.repository.PlanRepository
+import com.example.eta.domain.reevaluation.planTodayAfterCatchUp
 import com.example.eta.ui.components.EtaButton
 import com.example.eta.ui.components.EtaSurface
 import com.example.eta.ui.components.EtaText
@@ -57,7 +58,7 @@ class CatchUpBannerViewModel(
             onReady(
                 CatchUpRun(
                     days = catchUpService.dailyDays(),
-                    planToday = planRepository.findDayPlan(today)?.isConfirmed != true,
+                    planToday = planTodayAfterCatchUp(planRepository.findDayPlan(today)),
                 ),
             )
         }

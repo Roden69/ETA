@@ -94,6 +94,10 @@ data class ReevaluationUiState(
     val makeUpOffers: List<MakeUpOffer> = emptyList(),
     /** Groups with steps still open, once their block has been answered. */
     val remainders: List<RemainderOffer> = emptyList(),
+    /** The steps of every task, by item id, to be ticked off before the day is booked. */
+    val steps: Map<String, List<Subtask>> = emptyMap(),
+    /** The steps ticked off on [date], by block id. */
+    val checkedSteps: Map<String, Set<String>> = emptyMap(),
     val preview: DailySettlement? = null,
     /**
      * What tonight would pour into the Belohn-o-mat. Null until it is known, and
@@ -193,6 +197,8 @@ class ReevaluationViewModel(
                     blocks = blocks,
                     contracts = contracts,
                     remainders = remainders,
+                    steps = steps,
+                    checkedSteps = ticks,
                     alreadySettled = !settling && settledOnRecord,
                     // Unanswered contracts count as kept until said otherwise: the
                     // question is "did you keep it", and a breach is the exception.
@@ -310,6 +316,21 @@ class ReevaluationViewModel(
     fun excuse(entry: BlockWithItem, reason: String) {
         viewModelScope.launch {
             planRepository.excuse(entry.block, reason)
+            refresh()
+        }
+    }
+
+    /** A step ticked off, or taken back, in the evening; written at once like on the dashboard. */
+    fun setSubtaskChecked(blockId: String, subtaskId: String, checked: Boolean) {
+        viewModelScope.launch {
+            subtaskRepository.setChecked(blockId, subtaskId, checked)
+            refresh()
+        }
+    }
+
+    fun checkAllSubtasks(blockId: String, subtaskIds: Collection<String>) {
+        viewModelScope.launch {
+            subtaskIds.forEach { subtaskRepository.setChecked(blockId, it, true) }
             refresh()
         }
     }
